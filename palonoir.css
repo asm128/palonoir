@@ -58,10 +58,15 @@
 }
 .palonoir-desktop [data-window-id="fields"] {
   top: 12px;
-  left: 324px;
-  width: min(920px,calc(100% - 348px));
-  height: fit-content;
-  max-height: calc(100% - 24px);
+  left: 12px;
+  width: calc(50% - 18px);
+  height: calc(100% - 24px);
+}
+.palonoir-desktop [data-window-id="comparison"] {
+  top: 12px;
+  right: 12px;
+  width: calc(50% - 18px);
+  height: calc(100% - 24px);
 }
 .palonoir-desktop [data-window-id="json"] {
   top: 24px;
@@ -89,7 +94,11 @@
 }
 .palonoir-desktop [data-window-id="fields"] .window-client {
   display: grid;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto minmax(0,1fr);
+  padding: 0;
+  overflow: hidden;
+}
+.palonoir-desktop [data-window-id="comparison"] .window-client {
   padding: 0;
   overflow: auto;
 }
@@ -329,7 +338,7 @@
 .comparison-board-scroll {
   min-width: 0;
   min-height: 0;
-  overflow: visible;
+  overflow: auto;
   padding: 6px 8px 8px;
   container-type: inline-size;
 }
@@ -476,8 +485,12 @@
 .match-stage { gap: 2px; padding: 4px 6px 7px; }
 .match-group {
   min-width: 0;
+  width: 100%;
+  border: 0;
   border-bottom: 1px solid rgba(72,104,91,.56);
   background: transparent;
+  font: inherit;
+  text-align: left;
 }
 .match-group-summary {
   display: grid;
@@ -496,6 +509,7 @@
 .match-group-summary:focus-visible,
 .difference-field-summary:hover,
 .difference-field-summary:focus-visible { background: rgba(68,130,101,.11); outline: none; }
+.match-group.is-selected { background: rgba(120,237,172,.11); }
 .match-group-identity {
   display: grid;
   grid-template-columns: 12px minmax(0,1fr);
@@ -503,7 +517,7 @@
   align-items: baseline;
 }
 .match-group-identity::before { content: "\25b8"; color: var(--accent); }
-.match-group[open] > .match-group-summary .match-group-identity::before { content: "\25be"; }
+.match-group.is-selected .match-group-identity::before { color: #f2fbf6; }
 .match-group-identity strong {
   overflow: hidden;
   color: #f1faf5;
@@ -522,6 +536,7 @@
   font: 600 12px/1.35 Consolas,monospace;
   white-space: nowrap;
 }
+.match-group-project.is-missing { color: #ff8f8f; font-style: italic; }
 .match-group-body { display: grid; gap: 3px; padding: 0 8px 8px 20px; }
 .match-group-topology {
   margin: 0 0 3px;
@@ -557,6 +572,43 @@
 .difference-value-content .document-tables,
 .difference-value-content .document-table,
 .difference-value-content .html-value-frame { width: 100%; max-width: 100%; }
+.comparison-detail { min-width: 0; }
+.comparison-detail > .comparison-empty { margin: 0; padding: 20px; }
+.comparison-detail-header {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  background: #091411;
+}
+.comparison-detail-heading h2 {
+  margin: 0;
+  color: #f2fbf6;
+  font: 700 20px/1.25 "Segoe UI",sans-serif;
+}
+.comparison-detail-heading p { margin: 3px 0 0; color: var(--muted); font: 12px/1.4 Consolas,monospace; }
+.comparison-project-presence {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+  gap: 6px;
+}
+.comparison-project-state {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  padding: 7px 9px;
+  border-left: 3px solid var(--project-color);
+  background: rgba(29,57,47,.72);
+}
+.comparison-project-state strong { overflow: hidden; color: var(--project-color); text-overflow: ellipsis; white-space: nowrap; }
+.comparison-project-state span { overflow: hidden; color: #edf6f1; font: 12px/1.35 Consolas,monospace; text-overflow: ellipsis; white-space: nowrap; }
+.comparison-project-state.is-absent { border-left-color: #ff6961; background: rgba(75,31,31,.55); }
+.comparison-project-state.is-absent strong,
+.comparison-project-state.is-absent span { color: #ff9d98; }
+.comparison-project-state.is-absent span { font-style: italic; }
+.comparison-detail-body { display: grid; gap: 3px; min-width: 0; padding: 8px; }
 @container (max-width: 620px) {
   .match-group-summary { grid-template-columns: minmax(0,1fr); gap: 3px; }
   .match-group-projects { justify-content: flex-start; padding-left: 12px; }
@@ -669,6 +721,13 @@
     height: 220px;
   }
   .palonoir-desktop [data-window-id="fields"] {
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    height: calc(100% - 16px);
+  }
+  .palonoir-desktop [data-window-id="comparison"] {
     top: 8px;
     right: 8px;
     left: 8px;
