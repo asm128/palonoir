@@ -289,7 +289,7 @@
           || "llc_index" !== page?.index_engine) return;
         finish(null, page);
       };
-      const timeout = setTimeout(() => finish(new Error("LLC index page did not answer.")), 5000);
+      const timeout = setTimeout(() => finish(new Error("LLC index page did not answer.")), 30000);
       addEventListener("message", receive);
       frame.addEventListener("error", () => finish(new Error("LLC index page could not be loaded.")), { once: true });
       if(source.html !== undefined) frame.srcdoc = source.html;
@@ -647,14 +647,17 @@
         const file = indexFiles.get(normalizedPath(joinedPath(path, "llc_index.html")));
         return file ? { html: await file.text() } : null;
       });
-      const documentsPromise = Promise.all(files.map(file => {
+      const documentsPromise = files.reduce((previous, file) => previous.then(async entries => {
         const relativePath = file.webkitRelativePath || file.name;
         const pathParts = relativePath.split(/[\\/]/).filter(Boolean);
-        if(pathParts.length < 3) return null;
-        const projectName = pathParts[pathParts.length - 2];
-        return file.text()
-          .then(text => ({ projectName, file: pathParts[pathParts.length - 1], document: JSON.parse(text) }));
-      }));
+        if(pathParts.length < 3) return entries;
+        entries.push({
+          projectName: pathParts[pathParts.length - 2],
+          file: pathParts[pathParts.length - 1],
+          document: JSON.parse(await file.text())
+        });
+        return entries;
+      }), Promise.resolve([]));
       globalThis.palonoirFolderLoadPromise = Promise.all([documentsPromise, indexPromise]).then(([entries]) => {
         const documents = entries.filter(Boolean);
         const grouped = documents.reduce((projects, entry) => {

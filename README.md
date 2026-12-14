@@ -33,16 +33,16 @@ disclosure width, keeps cells on one line when possible and contains horizontal
 overflow inside that field when the content genuinely cannot fit.
 
 For an immediate trial, select the included `demo-projects` folder. It contains
-three fictional projects, 45 linked work-item JSON files, and their generated
+three fictional projects, 4,500 linked work-item JSON files, and their generated
 recursive LLC index pages. The same catalog is already loaded when the page
 opens.
 
-The demo is three diverging copies of one logical product graph. Corresponding
+The demo is three diverging copies of 100 logical product graphs. Corresponding
 items normally keep the same title while their IDs, dates and selected field
-values differ. One linked test case deliberately changed from `HLTC_3` to
-`LLTC_1` and later to `LLTC_4`; the comparison keeps those names together by
-their shared `verifies` target and exposes the title as another difference.
-Each project contains an API, two HLRs, two refining LLRs,
+values differ. In every graph one linked test case deliberately changed from
+`HLTC_3` to `LLTC_1` and later to `LLTC_4`; the comparison keeps those names
+together by their shared `verifies` target and exposes the title as another
+difference. Each graph contains an API, two HLRs, two refining LLRs,
 source items implementing both requirement levels, a test case for each LLR,
 an HLTP and LLTP implementing those test cases, plus a result, checklist,
 problem report and hazard. Their links exercise all supported relationship
