@@ -38,8 +38,11 @@ recursive LLC index pages. The same catalog is already loaded when the page
 opens.
 
 The demo is three diverging copies of one logical product graph. Corresponding
-items keep the same title across projects while their IDs, dates and selected
-field values differ. Each project contains an API, two HLRs, two refining LLRs,
+items normally keep the same title while their IDs, dates and selected field
+values differ. One linked test case deliberately changed from `HLTC_3` to
+`LLTC_1` and later to `LLTC_4`; the comparison keeps those names together by
+their shared `verifies` target and exposes the title as another difference.
+Each project contains an API, two HLRs, two refining LLRs,
 source items implementing both requirement levels, a test case for each LLR,
 an HLTP and LLTP implementing those test cases, plus a result, checklist,
 problem report and hazard. Their links exercise all supported relationship

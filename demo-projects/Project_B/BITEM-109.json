@@ -26,7 +26,11 @@
                                                  "fld_expectedResults":  {
                                                                              "type":  "text/plain",
                                                                              "value":  "The returned sample is marked invalid."
-                                                                         }
+                                                                         },
+                                                 "fld_outputs":  {
+                                                                     "type":  "text/html",
+                                                                     "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003eunchanged\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003evalid\u003c/td\u003e\u003ctd\u003efalse\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                 }
                                              },
                               "relationships":  {
                                                     "project":  {

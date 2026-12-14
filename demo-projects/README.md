@@ -4,7 +4,10 @@ This folder is a ready-to-load local corpus for Palo Noir.
 
 - `Project_A`, `Project_B`, and `Project_C` are neutral example directories.
 - Each directory contains fifteen corresponding work-item JSON documents.
-- Matching logical items share titles across projects but use different IDs.
+- Matching logical items normally share titles across projects but use
+  different IDs. The acquisition test case exercises a historical
+  `HLTC_3` to `LLTC_1` to `LLTC_4` rename and is correlated through its
+  shared `verifies` target.
 - Titles are function-based (`readSignalSample_HLR_1`,
   `readSignalSample_LLTC_1`, `readSignalSample_Checklist`); the declaration is
   stored separately in `fld_prototype`.
@@ -12,6 +15,7 @@ This folder is a ready-to-load local corpus for Palo Noir.
   test-case and HLTP/LLTP implementation, with result, checklist, problem and
   hazard records attached through the exported relationship format.
 - Selected fields and dates intentionally diverge while the graph shape stays
-  comparable.
+  comparable. The renamed test case has distinct descriptions, input tables,
+  output tables and expected results in all three projects.
 
 Choose this folder with **Open projects folder** to exercise directory loading without setup.

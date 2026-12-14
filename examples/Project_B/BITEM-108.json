@@ -12,7 +12,7 @@
                                                  "title":  "readSignalSample_LLTC_1",
                                                  "description":  {
                                                                      "type":  "text/html",
-                                                                     "value":  "\u003cp\u003eVerifies that a selected channel produces exactly one sample for the Project_B variant.\u003c/p\u003e"
+                                                                     "value":  "\u003cp\u003eVerifies at implementation level that a calibrated channel produces one sample and diagnostic status.\u003c/p\u003e"
                                                                  },
                                                  "severity":  "normal",
                                                  "priority":  "70",
@@ -21,12 +21,16 @@
                                                  "updated":  "2026-10-16T06:00:00.0000000-03:00",
                                                  "fld_inputs":  {
                                                                     "type":  "text/html",
-                                                                    "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003eprimary\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003esingle\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                    "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003ecalibrated\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003esingle\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003etimeout\u003c/td\u003e\u003ctd\u003e20 ms\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
                                                                 },
                                                  "fld_expectedResults":  {
                                                                              "type":  "text/plain",
-                                                                             "value":  "One sample is returned for the selected channel."
-                                                                         }
+                                                                             "value":  "The calibrated sample and channel diagnostic are returned before timeout."
+                                                                         },
+                                                 "fld_outputs":  {
+                                                                     "type":  "text/html",
+                                                                     "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003ecalibrated\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003ediag\u003c/td\u003e\u003ctd\u003ehealthy\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                 }
                                              },
                               "relationships":  {
                                                     "project":  {

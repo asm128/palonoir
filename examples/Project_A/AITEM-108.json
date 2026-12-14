@@ -9,10 +9,10 @@
                               "attributes":  {
                                                  "id":  "AITEM-108",
                                                  "type":  "wi_testCase",
-                                                 "title":  "readSignalSample_LLTC_1",
+                                                 "title":  "readSignalSample_HLTC_3",
                                                  "description":  {
                                                                      "type":  "text/html",
-                                                                     "value":  "\u003cp\u003eVerifies that a selected channel produces exactly one sample.\u003c/p\u003e"
+                                                                     "value":  "\u003cp\u003eVerifies through the public interface that the selected channel produces one sample.\u003c/p\u003e"
                                                                  },
                                                  "severity":  "normal",
                                                  "priority":  "50",
@@ -26,7 +26,11 @@
                                                  "fld_expectedResults":  {
                                                                              "type":  "text/plain",
                                                                              "value":  "One sample is returned for the selected channel."
-                                                                         }
+                                                                         },
+                                                 "fld_outputs":  {
+                                                                     "type":  "text/html",
+                                                                     "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003eraw\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003evalid\u003c/td\u003e\u003ctd\u003etrue\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                 }
                                              },
                               "relationships":  {
                                                     "project":  {

@@ -439,7 +439,7 @@
       .join(" · ");
 
     const differingFields = records => {
-      const ignoredFields = new Set(["id", "type", "title", "created", "updated"]);
+      const ignoredFields = new Set(["id", "type", "created", "updated"]);
       const names = [...new Set(records.flatMap(record => [...record.fields.keys()]))];
       return names.filter(name => {
         if(ignoredFields.has(name)) return false;
@@ -579,11 +579,23 @@
         return;
       }
 
+      const structuralMatches = new Map();
+      matches.filter(match => topologyText(match)).forEach(match => {
+        const type = String(match.item.attributes.type || "work item");
+        const key = clean(type + "\n" + topologyText(match));
+        const records = structuralMatches.get(key) || [];
+        records.push(match);
+        structuralMatches.set(key, records);
+      });
       const groupedMatches = new Map();
       matches.forEach(match => {
         const title = String(match.item.attributes.title || match.entry.file || match.item.attributes.id || "Unnamed item");
         const type = String(match.item.attributes.type || "work item");
-        const key = clean(type + "\n" + title);
+        const structure = clean(type + "\n" + topologyText(match));
+        const structuralPeers = structuralMatches.get(structure) || [];
+        const hasOnePerProject = structuralPeers.length > 1
+          && structuralPeers.length === new Set(structuralPeers.map(record => record.projectIndex)).size;
+        const key = hasOnePerProject ? "graph\n" + structure : "title\n" + clean(type + "\n" + title);
         const group = groupedMatches.get(key) || { title, type, records: [] };
         group.records.push(match);
         groupedMatches.set(key, group);

@@ -29,9 +29,9 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "created":  "2026-06-03T06:00:00.0000000-03:00",
                                                                                         "updated":  "2026-10-01T06:00:00.0000000-03:00",
                                                                                         "fld_prototype":  {
-                                                                                                                       "type":  "text/plain",
-                                                                                                                       "value":  "Sample readSignalSample(Channel channel);"
-                                                                                                                   },
+                                                                                                              "type":  "text/plain",
+                                                                                                              "value":  "Sample readSignalSample(Channel channel);"
+                                                                                                          },
                                                                                         "fld_interfaceContract":  {
                                                                                                                       "type":  "text/html",
                                                                                                                       "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eOutput\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003esample\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003estatus\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
@@ -749,10 +749,10 @@ globalThis.palonoirGeneratedProjects = [
                                                                      "attributes":  {
                                                                                         "id":  "AITEM-108",
                                                                                         "type":  "wi_testCase",
-                                                                                        "title":  "readSignalSample_LLTC_1",
+                                                                                        "title":  "readSignalSample_HLTC_3",
                                                                                         "description":  {
                                                                                                             "type":  "text/html",
-                                                                                                            "value":  "\u003cp\u003eVerifies that a selected channel produces exactly one sample.\u003c/p\u003e"
+                                                                                                            "value":  "\u003cp\u003eVerifies through the public interface that the selected channel produces one sample.\u003c/p\u003e"
                                                                                                         },
                                                                                         "severity":  "normal",
                                                                                         "priority":  "50",
@@ -766,7 +766,11 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "fld_expectedResults":  {
                                                                                                                     "type":  "text/plain",
                                                                                                                     "value":  "One sample is returned for the selected channel."
-                                                                                                                }
+                                                                                                                },
+                                                                                        "fld_outputs":  {
+                                                                                                            "type":  "text/html",
+                                                                                                            "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003eraw\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003evalid\u003c/td\u003e\u003ctd\u003etrue\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                        }
                                                                                     },
                                                                      "relationships":  {
                                                                                            "project":  {
@@ -861,7 +865,11 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "fld_expectedResults":  {
                                                                                                                     "type":  "text/plain",
                                                                                                                     "value":  "The returned sample is marked invalid."
-                                                                                                                }
+                                                                                                                },
+                                                                                        "fld_outputs":  {
+                                                                                                            "type":  "text/html",
+                                                                                                            "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003eunchanged\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003evalid\u003c/td\u003e\u003ctd\u003efalse\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                        }
                                                                                     },
                                                                      "relationships":  {
                                                                                            "project":  {
@@ -1010,7 +1018,7 @@ globalThis.palonoirGeneratedProjects = [
                                                                              "attributes":  {
                                                                                                 "id":  "AITEM-108",
                                                                                                 "type":  "wi_testCase",
-                                                                                                "title":  "readSignalSample_LLTC_1",
+                                                                                                "title":  "readSignalSample_HLTC_3",
                                                                                                 "status":  "reviewed"
                                                                                             }
                                                                          }
@@ -1323,7 +1331,7 @@ globalThis.palonoirGeneratedProjects = [
                                                                              "attributes":  {
                                                                                                 "id":  "AITEM-108",
                                                                                                 "type":  "wi_testCase",
-                                                                                                "title":  "readSignalSample_LLTC_1",
+                                                                                                "title":  "readSignalSample_HLTC_3",
                                                                                                 "status":  "reviewed"
                                                                                             }
                                                                          },
@@ -1585,9 +1593,9 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "created":  "2026-06-08T06:00:00.0000000-03:00",
                                                                                         "updated":  "2026-10-09T06:00:00.0000000-03:00",
                                                                                         "fld_prototype":  {
-                                                                                                                       "type":  "text/plain",
-                                                                                                                       "value":  "Sample readSignalSample(Channel channel);"
-                                                                                                                   },
+                                                                                                              "type":  "text/plain",
+                                                                                                              "value":  "Sample readSignalSample(Channel channel);"
+                                                                                                          },
                                                                                         "fld_interfaceContract":  {
                                                                                                                       "type":  "text/html",
                                                                                                                       "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eOutput\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003esample\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003estatus\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
@@ -2308,7 +2316,7 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "title":  "readSignalSample_LLTC_1",
                                                                                         "description":  {
                                                                                                             "type":  "text/html",
-                                                                                                            "value":  "\u003cp\u003eVerifies that a selected channel produces exactly one sample for the Project_B variant.\u003c/p\u003e"
+                                                                                                            "value":  "\u003cp\u003eVerifies at implementation level that a calibrated channel produces one sample and diagnostic status.\u003c/p\u003e"
                                                                                                         },
                                                                                         "severity":  "normal",
                                                                                         "priority":  "70",
@@ -2317,12 +2325,16 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "updated":  "2026-10-16T06:00:00.0000000-03:00",
                                                                                         "fld_inputs":  {
                                                                                                            "type":  "text/html",
-                                                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003eprimary\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003esingle\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003ecalibrated\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003esingle\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003etimeout\u003c/td\u003e\u003ctd\u003e20 ms\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
                                                                                                        },
                                                                                         "fld_expectedResults":  {
                                                                                                                     "type":  "text/plain",
-                                                                                                                    "value":  "One sample is returned for the selected channel."
-                                                                                                                }
+                                                                                                                    "value":  "The calibrated sample and channel diagnostic are returned before timeout."
+                                                                                                                },
+                                                                                        "fld_outputs":  {
+                                                                                                            "type":  "text/html",
+                                                                                                            "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003ecalibrated\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003ediag\u003c/td\u003e\u003ctd\u003ehealthy\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                        }
                                                                                     },
                                                                      "relationships":  {
                                                                                            "project":  {
@@ -2417,7 +2429,11 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "fld_expectedResults":  {
                                                                                                                     "type":  "text/plain",
                                                                                                                     "value":  "The returned sample is marked invalid."
-                                                                                                                }
+                                                                                                                },
+                                                                                        "fld_outputs":  {
+                                                                                                            "type":  "text/html",
+                                                                                                            "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003eunchanged\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003evalid\u003c/td\u003e\u003ctd\u003efalse\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                        }
                                                                                     },
                                                                      "relationships":  {
                                                                                            "project":  {
@@ -3141,9 +3157,9 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "created":  "2026-06-07T06:00:00.0000000-03:00",
                                                                                         "updated":  "2026-10-05T06:00:00.0000000-03:00",
                                                                                         "fld_prototype":  {
-                                                                                                                       "type":  "text/plain",
-                                                                                                                       "value":  "Sample readSignalSample(Channel channel);"
-                                                                                                                   },
+                                                                                                              "type":  "text/plain",
+                                                                                                              "value":  "Sample readSignalSample(Channel channel);"
+                                                                                                          },
                                                                                         "fld_interfaceContract":  {
                                                                                                                       "type":  "text/html",
                                                                                                                       "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eOutput\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003esample\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003estatus\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
@@ -3861,10 +3877,10 @@ globalThis.palonoirGeneratedProjects = [
                                                                      "attributes":  {
                                                                                         "id":  "CITEM-108",
                                                                                         "type":  "wi_testCase",
-                                                                                        "title":  "readSignalSample_LLTC_1",
+                                                                                        "title":  "readSignalSample_LLTC_4",
                                                                                         "description":  {
                                                                                                             "type":  "text/html",
-                                                                                                            "value":  "\u003cp\u003eVerifies that a selected channel produces exactly one sample for the Project_C variant.\u003c/p\u003e"
+                                                                                                            "value":  "\u003cp\u003eVerifies that a buffered channel produces one sample with its validity state.\u003c/p\u003e"
                                                                                                         },
                                                                                         "severity":  "normal",
                                                                                         "priority":  "50",
@@ -3873,12 +3889,16 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "updated":  "2026-10-12T06:00:00.0000000-03:00",
                                                                                         "fld_inputs":  {
                                                                                                            "type":  "text/html",
-                                                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003eprimary\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003esingle\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003ebackup\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003ebuffered\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
                                                                                                        },
                                                                                         "fld_expectedResults":  {
                                                                                                                     "type":  "text/plain",
-                                                                                                                    "value":  "One sample is returned for the selected channel."
-                                                                                                                }
+                                                                                                                    "value":  "The latest buffered sample is returned with an explicit freshness state."
+                                                                                                                },
+                                                                                        "fld_outputs":  {
+                                                                                                            "type":  "text/html",
+                                                                                                            "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003ebuffered\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003estatus\u003c/td\u003e\u003ctd\u003efresh\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                        }
                                                                                     },
                                                                      "relationships":  {
                                                                                            "project":  {
@@ -3973,7 +3993,11 @@ globalThis.palonoirGeneratedProjects = [
                                                                                         "fld_expectedResults":  {
                                                                                                                     "type":  "text/plain",
                                                                                                                     "value":  "The returned sample is marked invalid."
-                                                                                                                }
+                                                                                                                },
+                                                                                        "fld_outputs":  {
+                                                                                                            "type":  "text/html",
+                                                                                                            "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003eunchanged\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003evalid\u003c/td\u003e\u003ctd\u003efalse\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                                                        }
                                                                                     },
                                                                      "relationships":  {
                                                                                            "project":  {
@@ -4122,7 +4146,7 @@ globalThis.palonoirGeneratedProjects = [
                                                                              "attributes":  {
                                                                                                 "id":  "CITEM-108",
                                                                                                 "type":  "wi_testCase",
-                                                                                                "title":  "readSignalSample_LLTC_1",
+                                                                                                "title":  "readSignalSample_LLTC_4",
                                                                                                 "status":  "approved"
                                                                                             }
                                                                          }
@@ -4435,7 +4459,7 @@ globalThis.palonoirGeneratedProjects = [
                                                                              "attributes":  {
                                                                                                 "id":  "CITEM-108",
                                                                                                 "type":  "wi_testCase",
-                                                                                                "title":  "readSignalSample_LLTC_1",
+                                                                                                "title":  "readSignalSample_LLTC_4",
                                                                                                 "status":  "approved"
                                                                                             }
                                                                          },

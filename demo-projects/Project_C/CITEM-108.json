@@ -9,10 +9,10 @@
                               "attributes":  {
                                                  "id":  "CITEM-108",
                                                  "type":  "wi_testCase",
-                                                 "title":  "readSignalSample_LLTC_1",
+                                                 "title":  "readSignalSample_LLTC_4",
                                                  "description":  {
                                                                      "type":  "text/html",
-                                                                     "value":  "\u003cp\u003eVerifies that a selected channel produces exactly one sample for the Project_C variant.\u003c/p\u003e"
+                                                                     "value":  "\u003cp\u003eVerifies that a buffered channel produces one sample with its validity state.\u003c/p\u003e"
                                                                  },
                                                  "severity":  "normal",
                                                  "priority":  "50",
@@ -21,12 +21,16 @@
                                                  "updated":  "2026-10-12T06:00:00.0000000-03:00",
                                                  "fld_inputs":  {
                                                                     "type":  "text/html",
-                                                                    "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003eprimary\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003esingle\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                    "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003ebackup\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003ebuffered\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
                                                                 },
                                                  "fld_expectedResults":  {
                                                                              "type":  "text/plain",
-                                                                             "value":  "One sample is returned for the selected channel."
-                                                                         }
+                                                                             "value":  "The latest buffered sample is returned with an explicit freshness state."
+                                                                         },
+                                                 "fld_outputs":  {
+                                                                     "type":  "text/html",
+                                                                     "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eOutput\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003esample\u003c/td\u003e\u003ctd\u003ebuffered\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003estatus\u003c/td\u003e\u003ctd\u003efresh\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                 }
                                              },
                               "relationships":  {
                                                     "project":  {

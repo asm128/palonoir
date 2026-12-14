@@ -76,9 +76,16 @@ globalThis.palonoirItemGenerator = (() => {
     },
     {
       key: "tc_acquisition", type: "wi_testCase", title: subject + "_LLTC_1",
+      titles: [subject + "_HLTC_3", subject + "_LLTC_1", subject + "_LLTC_4"],
+      descriptions: [
+        "Verifies through the public interface that the selected channel produces one sample.",
+        "Verifies at implementation level that a calibrated channel produces one sample and diagnostic status.",
+        "Verifies that a buffered channel produces one sample with its validity state."
+      ],
       description: "Verifies that a selected channel produces exactly one sample.",
       fields: {
         fld_inputs: table(["Input", "Value"], [["channel", "primary"], ["mode", "single"]]),
+        fld_outputs: table(["Output", "Value"], [["sample", "raw"], ["valid", "true"]]),
         fld_expectedResults: text("One sample is returned for the selected channel.")
       },
       links: [["verifies", "llr_acquisition"]]
@@ -88,6 +95,7 @@ globalThis.palonoirItemGenerator = (() => {
       description: "Verifies that invalid input is reported with an invalid sample state.",
       fields: {
         fld_inputs: table(["Input", "Value"], [["sample", "out of range"], ["age", "expired"]]),
+        fld_outputs: table(["Output", "Value"], [["sample", "unchanged"], ["valid", "false"]]),
         fld_expectedResults: text("The returned sample is marked invalid.")
       },
       links: [["verifies", "llr_validation"]]
@@ -149,6 +157,23 @@ globalThis.palonoirItemGenerator = (() => {
 
   const projectFields = (node, projectIndex, variation) => {
     const fields = { ...node.fields };
+    if(variation >= 20 && "tc_acquisition" === node.key) {
+      fields.fld_inputs = [
+        table(["Input", "Value"], [["channel", "primary"], ["mode", "single"]]),
+        table(["Input", "Value"], [["channel", "calibrated"], ["mode", "single"], ["timeout", "20 ms"]]),
+        table(["Input", "Value"], [["channel", "backup"], ["mode", "buffered"]])
+      ][projectIndex % 3];
+      fields.fld_outputs = [
+        table(["Output", "Value"], [["sample", "raw"], ["valid", "true"]]),
+        table(["Output", "Value"], [["sample", "calibrated"], ["diag", "healthy"]]),
+        table(["Output", "Value"], [["sample", "buffered"], ["status", "fresh"]])
+      ][projectIndex % 3];
+      fields.fld_expectedResults = text([
+        "One sample is returned for the selected channel.",
+        "The calibrated sample and channel diagnostic are returned before timeout.",
+        "The latest buffered sample is returned with an explicit freshness state."
+      ][projectIndex % 3]);
+    }
     if(projectIndex > 0 && variation >= 20 && "llr_validation" === node.key)
       fields.fld_rationale = text(projectIndex % 2 ? "Consumers require a range and freshness decision." : "Validity is carried with the sample.");
     if(1 === projectIndex && variation >= 35 && "source_validation" === node.key)
@@ -171,6 +196,7 @@ globalThis.palonoirItemGenerator = (() => {
     const selectedKeys = new Set(nodes.map(node => node.key));
     return nodes.map((node, nodeIndex) => {
       const id = ids.get(node.key);
+      const title = variation >= 20 && node.titles ? node.titles[projectIndex % node.titles.length] : node.title;
       const created = shiftDate(project.baseDate, -120 + chainIndex * 7 + nodeIndex * 2 + projectIndex);
       const updated = shiftDate(project.baseDate, chainIndex * 3 + nodeIndex + (1 === projectIndex ? 4 : 2 === projectIndex ? 2 : 0));
       const statusByProject = ["reviewed", "in_review", "approved"];
@@ -189,13 +215,15 @@ globalThis.palonoirItemGenerator = (() => {
         author: { data: { type: "users", id: "demo_author" } },
         assignee: { data: [{ type: "users", id: project.prefix.toLocaleLowerCase() + "_owner" }] }
       };
-      const description = projectIndex && variation >= 25
-        ? node.description.replace(/\.$/, " for the " + project.name + " variant.")
-        : node.description;
+      const description = variation >= 20 && node.descriptions
+        ? node.descriptions[projectIndex % node.descriptions.length]
+        : projectIndex && variation >= 25
+          ? node.description.replace(/\.$/, " for the " + project.name + " variant.")
+          : node.description;
       const attributes = {
         id,
         type: node.type,
-        title: node.title,
+        title,
         description: html(description),
         severity: "wi_hazard" === node.type ? (1 === projectIndex ? "major" : "normal") : "normal",
         priority: String(1 === projectIndex && variation >= 30 ? 70 : 50),
@@ -217,7 +245,12 @@ globalThis.palonoirItemGenerator = (() => {
           return {
             type: "workitems",
             id: project.name + "/" + targetId,
-            attributes: { id: targetId, type: targetNode.type, title: targetNode.title, status: statusByProject[projectIndex % statusByProject.length] }
+            attributes: {
+              id: targetId,
+              type: targetNode.type,
+              title: variation >= 20 && targetNode.titles ? targetNode.titles[projectIndex % targetNode.titles.length] : targetNode.title,
+              status: statusByProject[projectIndex % statusByProject.length]
+            }
           };
         })
       ];
