@@ -1,0 +1,113 @@
+{
+    "item":  {
+                 "links":  {
+                               "self":  "https://palonoir.example/Project_C/CITEM-106"
+                           },
+                 "data":  {
+                              "type":  "workitems",
+                              "id":  "Project_C/CITEM-106",
+                              "attributes":  {
+                                                 "id":  "CITEM-106",
+                                                 "type":  "wi_sourceCode",
+                                                 "title":  "readSignalSample.c",
+                                                 "description":  {
+                                                                     "type":  "text/html",
+                                                                     "value":  "\u003cp\u003eImplements sample acquisition for the public interface for the Project_C variant.\u003c/p\u003e"
+                                                                 },
+                                                 "severity":  "normal",
+                                                 "priority":  "50",
+                                                 "status":  "approved",
+                                                 "created":  "2026-06-17T06:00:00.0000000-03:00",
+                                                 "updated":  "2026-10-10T06:00:00.0000000-03:00",
+                                                 "fld_sourcePath":  "source/sample_acquisition.cpp",
+                                                 "fld_implementationUnit":  {
+                                                                                "type":  "text/plain",
+                                                                                "value":  "readSignalSample"
+                                                                            }
+                                             },
+                              "relationships":  {
+                                                    "project":  {
+                                                                    "data":  {
+                                                                                 "type":  "projects",
+                                                                                 "id":  "Project_C"
+                                                                             }
+                                                                },
+                                                    "linkedWorkItems":  {
+                                                                            "data":  [
+                                                                                         {
+                                                                                             "type":  "linkedworkitems",
+                                                                                             "id":  "Project_C/CITEM-106/implements/Project_C/CITEM-102"
+                                                                                         },
+                                                                                         {
+                                                                                             "type":  "linkedworkitems",
+                                                                                             "id":  "Project_C/CITEM-106/implements/Project_C/CITEM-104"
+                                                                                         }
+                                                                                     ],
+                                                                            "links":  {
+                                                                                          "related":  "https://palonoir.example/Project_C/CITEM-106/linkedworkitems"
+                                                                                      }
+                                                                        },
+                                                    "author":  {
+                                                                   "data":  {
+                                                                                "type":  "users",
+                                                                                "id":  "demo_author"
+                                                                            }
+                                                               },
+                                                    "assignee":  {
+                                                                     "data":  [
+                                                                                  {
+                                                                                      "type":  "users",
+                                                                                      "id":  "citem_owner"
+                                                                                  }
+                                                                              ]
+                                                                 }
+                                                },
+                              "links":  {
+                                            "self":  "https://palonoir.example/Project_C/CITEM-106",
+                                            "portal":  "https://palonoir.example/Project_C/CITEM-106/view"
+                                        }
+                          },
+                 "included":  [
+                                  {
+                                      "type":  "linkedworkitems",
+                                      "id":  "Project_C/CITEM-106/implements/Project_C/CITEM-102",
+                                      "attributes":  {
+                                                         "suspect":  false
+                                                     },
+                                      "links":  {
+                                                    "self":  "https://palonoir.example/Project_C/CITEM-106/implements/Project_C/CITEM-102"
+                                                }
+                                  },
+                                  {
+                                      "type":  "linkedworkitems",
+                                      "id":  "Project_C/CITEM-106/implements/Project_C/CITEM-104",
+                                      "attributes":  {
+                                                         "suspect":  false
+                                                     },
+                                      "links":  {
+                                                    "self":  "https://palonoir.example/Project_C/CITEM-106/implements/Project_C/CITEM-104"
+                                                }
+                                  },
+                                  {
+                                      "type":  "workitems",
+                                      "id":  "Project_C/CITEM-102",
+                                      "attributes":  {
+                                                         "id":  "CITEM-102",
+                                                         "type":  "wi_highLevelReq",
+                                                         "title":  "readSignalSample_HLR_1",
+                                                         "status":  "approved"
+                                                     }
+                                  },
+                                  {
+                                      "type":  "workitems",
+                                      "id":  "Project_C/CITEM-104",
+                                      "attributes":  {
+                                                         "id":  "CITEM-104",
+                                                         "type":  "wi_lowLevelReq",
+                                                         "title":  "readSignalSample_LLR_1",
+                                                         "status":  "approved"
+                                                     }
+                                  }
+                              ]
+             }
+}

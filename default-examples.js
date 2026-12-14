@@ -4,40 +4,32 @@ globalThis.palonoirDefaultProjects = [
     {
         "item":  {
                      "links":  {
-                                   "self":  "https://palonoir.example/Project_A/ITEM_A-101"
+                                   "self":  "https://palonoir.example/Project_A/AITEM-101"
                                },
                      "data":  {
                                   "type":  "workitems",
-                                  "id":  "Project_A/ITEM_A-101",
+                                  "id":  "Project_A/AITEM-101",
                                   "attributes":  {
-                                                     "id":  "ITEM_A-101",
-                                                     "type":  "wi_example",
-                                                     "title":  "Example item 1",
+                                                     "id":  "AITEM-101",
+                                                     "type":  "wi_API",
+                                                     "title":  "readSignalSample_API_1",
                                                      "description":  {
                                                                          "type":  "text/html",
-                                                                         "value":  "\u003cp\u003eThis neutral fixture demonstrates the first comparison variation.\u003c/p\u003e"
+                                                                         "value":  "\u003cp\u003eExposes the signal routing capability to its consumers.\u003c/p\u003e"
                                                                      },
                                                      "severity":  "normal",
                                                      "priority":  "50",
-                                                     "status":  "active",
-                                                     "created":  "2026-01-02T09:00:00.0000000+00:00",
-                                                     "updated":  "2026-03-02T12:00:00.0000000+00:00",
-                                                     "fld_demoText":  {
-                                                                          "type":  "text/plain",
-                                                                          "value":  "Generic text variation 1-1."
-                                                                      },
-                                                     "fld_demoMetric":  10,
-                                                     "fld_demoFlag":  false,
-                                                     "fld_demoTable":  {
-                                                                           "type":  "text/html",
-                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eKey\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003eExample\u003c/td\u003e\u003ctd\u003e1\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
-                                                                       },
-                                                     "fld_demoLink":  "https://palonoir.example/Project_A/ITEM_A-101",
-                                                     "fld_demoList":  [
-                                                                          "entry-1",
-                                                                          "entry-2"
-                                                                      ],
-                                                     "fld_demoShared":  "shared neutral value"
+                                                     "status":  "reviewed",
+                                                     "created":  "2026-06-03T06:00:00.0000000-03:00",
+                                                     "updated":  "2026-10-01T06:00:00.0000000-03:00",
+                                                     "fld_prototype":  {
+                                                                                    "type":  "text/plain",
+                                                                                    "value":  "Sample readSignalSample(Channel channel);"
+                                                                                },
+                                                     "fld_interfaceContract":  {
+                                                                                   "type":  "text/html",
+                                                                                   "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eOutput\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003esample\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003estatus\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                               }
                                                  },
                                   "relationships":  {
                                                         "project":  {
@@ -46,66 +38,114 @@ globalThis.palonoirDefaultProjects = [
                                                                                      "id":  "Project_A"
                                                                                  }
                                                                     },
+                                                        "linkedWorkItems":  {
+                                                                                "data":  [
+                                                                                             {
+                                                                                                 "type":  "linkedworkitems",
+                                                                                                 "id":  "Project_A/AITEM-101/contains/Project_A/AITEM-102"
+                                                                                             },
+                                                                                             {
+                                                                                                 "type":  "linkedworkitems",
+                                                                                                 "id":  "Project_A/AITEM-101/contains/Project_A/AITEM-103"
+                                                                                             }
+                                                                                         ],
+                                                                                "links":  {
+                                                                                              "related":  "https://palonoir.example/Project_A/AITEM-101/linkedworkitems"
+                                                                                          }
+                                                                            },
                                                         "author":  {
                                                                        "data":  {
                                                                                     "type":  "users",
-                                                                                    "id":  "example_author"
+                                                                                    "id":  "demo_author"
                                                                                 }
                                                                    },
                                                         "assignee":  {
                                                                          "data":  [
                                                                                       {
                                                                                           "type":  "users",
-                                                                                          "id":  "item_a_owner"
+                                                                                          "id":  "aitem_owner"
                                                                                       }
                                                                                   ]
                                                                      }
                                                     },
                                   "links":  {
-                                                "self":  "https://palonoir.example/Project_A/ITEM_A-101",
-                                                "portal":  "https://palonoir.example/Project_A/ITEM_A-101/view"
+                                                "self":  "https://palonoir.example/Project_A/AITEM-101",
+                                                "portal":  "https://palonoir.example/Project_A/AITEM-101/view"
                                             }
-                              }
+                              },
+                     "included":  [
+                                      {
+                                          "type":  "linkedworkitems",
+                                          "id":  "Project_A/AITEM-101/contains/Project_A/AITEM-102",
+                                          "attributes":  {
+                                                             "suspect":  false
+                                                         },
+                                          "links":  {
+                                                        "self":  "https://palonoir.example/Project_A/AITEM-101/contains/Project_A/AITEM-102"
+                                                    }
+                                      },
+                                      {
+                                          "type":  "linkedworkitems",
+                                          "id":  "Project_A/AITEM-101/contains/Project_A/AITEM-103",
+                                          "attributes":  {
+                                                             "suspect":  false
+                                                         },
+                                          "links":  {
+                                                        "self":  "https://palonoir.example/Project_A/AITEM-101/contains/Project_A/AITEM-103"
+                                                    }
+                                      },
+                                      {
+                                          "type":  "workitems",
+                                          "id":  "Project_A/AITEM-102",
+                                          "attributes":  {
+                                                             "id":  "AITEM-102",
+                                                             "type":  "wi_highLevelReq",
+                                                             "title":  "readSignalSample_HLR_1",
+                                                             "status":  "reviewed"
+                                                         }
+                                      },
+                                      {
+                                          "type":  "workitems",
+                                          "id":  "Project_A/AITEM-103",
+                                          "attributes":  {
+                                                             "id":  "AITEM-103",
+                                                             "type":  "wi_highLevelReq",
+                                                             "title":  "readSignalSample_HLR_2",
+                                                             "status":  "reviewed"
+                                                         }
+                                      }
+                                  ]
                  }
     },
     {
         "item":  {
                      "links":  {
-                                   "self":  "https://palonoir.example/Project_B/ITEM_B-101"
+                                   "self":  "https://palonoir.example/Project_B/BITEM-101"
                                },
                      "data":  {
                                   "type":  "workitems",
-                                  "id":  "Project_B/ITEM_B-101",
+                                  "id":  "Project_B/BITEM-101",
                                   "attributes":  {
-                                                     "id":  "ITEM_B-101",
-                                                     "type":  "wi_example",
-                                                     "title":  "Example item 1",
+                                                     "id":  "BITEM-101",
+                                                     "type":  "wi_API",
+                                                     "title":  "readSignalSample_API_1",
                                                      "description":  {
                                                                          "type":  "text/html",
-                                                                         "value":  "\u003cp\u003eThis neutral fixture demonstrates an alternate comparison variation.\u003c/p\u003e"
+                                                                         "value":  "\u003cp\u003eExposes the signal routing capability to its consumers for the Project_B variant.\u003c/p\u003e"
                                                                      },
-                                                     "severity":  "high",
-                                                     "priority":  "75",
-                                                     "status":  "reviewed",
-                                                     "created":  "2026-01-04T09:00:00.0000000+00:00",
-                                                     "updated":  "2026-03-05T12:00:00.0000000+00:00",
-                                                     "fld_demoText":  {
-                                                                          "type":  "text/plain",
-                                                                          "value":  "Generic text variation 2-1."
-                                                                      },
-                                                     "fld_demoMetric":  "10",
-                                                     "fld_demoFlag":  true,
-                                                     "fld_demoTable":  {
-                                                                           "type":  "text/html",
-                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eKey\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003eExample\u003c/td\u003e\u003ctd\u003e2\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
-                                                                       },
-                                                     "fld_demoLink":  "https://palonoir.example/Project_B/ITEM_B-101",
-                                                     "fld_demoList":  [
-                                                                          "entry-1",
-                                                                          "entry-3"
-                                                                      ],
-                                                     "fld_demoShared":  "shared neutral value",
-                                                     "fld_demoProjectOnly":  "This generic field exists only in one project."
+                                                     "severity":  "normal",
+                                                     "priority":  "70",
+                                                     "status":  "in_review",
+                                                     "created":  "2026-06-08T06:00:00.0000000-03:00",
+                                                     "updated":  "2026-10-09T06:00:00.0000000-03:00",
+                                                     "fld_prototype":  {
+                                                                                    "type":  "text/plain",
+                                                                                    "value":  "Sample readSignalSample(Channel channel);"
+                                                                                },
+                                                     "fld_interfaceContract":  {
+                                                                                   "type":  "text/html",
+                                                                                   "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eOutput\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003esample\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003estatus\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                               }
                                                  },
                                   "relationships":  {
                                                         "project":  {
@@ -114,68 +154,114 @@ globalThis.palonoirDefaultProjects = [
                                                                                      "id":  "Project_B"
                                                                                  }
                                                                     },
+                                                        "linkedWorkItems":  {
+                                                                                "data":  [
+                                                                                             {
+                                                                                                 "type":  "linkedworkitems",
+                                                                                                 "id":  "Project_B/BITEM-101/contains/Project_B/BITEM-102"
+                                                                                             },
+                                                                                             {
+                                                                                                 "type":  "linkedworkitems",
+                                                                                                 "id":  "Project_B/BITEM-101/contains/Project_B/BITEM-103"
+                                                                                             }
+                                                                                         ],
+                                                                                "links":  {
+                                                                                              "related":  "https://palonoir.example/Project_B/BITEM-101/linkedworkitems"
+                                                                                          }
+                                                                            },
                                                         "author":  {
                                                                        "data":  {
                                                                                     "type":  "users",
-                                                                                    "id":  "example_author"
+                                                                                    "id":  "demo_author"
                                                                                 }
                                                                    },
                                                         "assignee":  {
                                                                          "data":  [
                                                                                       {
                                                                                           "type":  "users",
-                                                                                          "id":  "item_b_owner"
+                                                                                          "id":  "bitem_owner"
                                                                                       }
                                                                                   ]
                                                                      }
                                                     },
                                   "links":  {
-                                                "self":  "https://palonoir.example/Project_B/ITEM_B-101",
-                                                "portal":  "https://palonoir.example/Project_B/ITEM_B-101/view"
+                                                "self":  "https://palonoir.example/Project_B/BITEM-101",
+                                                "portal":  "https://palonoir.example/Project_B/BITEM-101/view"
                                             }
-                              }
+                              },
+                     "included":  [
+                                      {
+                                          "type":  "linkedworkitems",
+                                          "id":  "Project_B/BITEM-101/contains/Project_B/BITEM-102",
+                                          "attributes":  {
+                                                             "suspect":  false
+                                                         },
+                                          "links":  {
+                                                        "self":  "https://palonoir.example/Project_B/BITEM-101/contains/Project_B/BITEM-102"
+                                                    }
+                                      },
+                                      {
+                                          "type":  "linkedworkitems",
+                                          "id":  "Project_B/BITEM-101/contains/Project_B/BITEM-103",
+                                          "attributes":  {
+                                                             "suspect":  false
+                                                         },
+                                          "links":  {
+                                                        "self":  "https://palonoir.example/Project_B/BITEM-101/contains/Project_B/BITEM-103"
+                                                    }
+                                      },
+                                      {
+                                          "type":  "workitems",
+                                          "id":  "Project_B/BITEM-102",
+                                          "attributes":  {
+                                                             "id":  "BITEM-102",
+                                                             "type":  "wi_highLevelReq",
+                                                             "title":  "readSignalSample_HLR_1",
+                                                             "status":  "in_review"
+                                                         }
+                                      },
+                                      {
+                                          "type":  "workitems",
+                                          "id":  "Project_B/BITEM-103",
+                                          "attributes":  {
+                                                             "id":  "BITEM-103",
+                                                             "type":  "wi_highLevelReq",
+                                                             "title":  "readSignalSample_HLR_2",
+                                                             "status":  "in_review"
+                                                         }
+                                      }
+                                  ]
                  }
     },
     {
         "item":  {
                      "links":  {
-                                   "self":  "https://palonoir.example/Project_C/ITEM_C-101"
+                                   "self":  "https://palonoir.example/Project_C/CITEM-101"
                                },
                      "data":  {
                                   "type":  "workitems",
-                                  "id":  "Project_C/ITEM_C-101",
+                                  "id":  "Project_C/CITEM-101",
                                   "attributes":  {
-                                                     "id":  "ITEM_C-101",
-                                                     "type":  "wi_example",
-                                                     "title":  "Example item 1",
+                                                     "id":  "CITEM-101",
+                                                     "type":  "wi_API",
+                                                     "title":  "readSignalSample_API_1",
                                                      "description":  {
                                                                          "type":  "text/html",
-                                                                         "value":  "\u003cp\u003eThis neutral fixture demonstrates another comparison variation.\u003c/p\u003e"
+                                                                         "value":  "\u003cp\u003eExposes the signal routing capability to its consumers for the Project_C variant.\u003c/p\u003e"
                                                                      },
-                                                     "severity":  "low",
-                                                     "priority":  "25",
-                                                     "status":  "complete",
-                                                     "created":  "2026-01-06T09:00:00.0000000+00:00",
-                                                     "updated":  "2026-03-08T12:00:00.0000000+00:00",
-                                                     "fld_demoText":  {
-                                                                          "type":  "text/plain",
-                                                                          "value":  "Generic text variation 3-1."
-                                                                      },
-                                                     "fld_demoMetric":  {
-                                                                            "type":  "text/plain",
-                                                                            "value":  "metric 10"
-                                                                        },
-                                                     "fld_demoFlag":  false,
-                                                     "fld_demoTable":  {
-                                                                           "type":  "text/html",
-                                                                           "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eKey\u003c/th\u003e\u003cth\u003eValue\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003eExample\u003c/td\u003e\u003ctd\u003e3\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
-                                                                       },
-                                                     "fld_demoLink":  "https://palonoir.example/Project_C/ITEM_C-101",
-                                                     "fld_demoList":  [
-                                                                          "entry-1",
-                                                                          "entry-4"
-                                                                      ],
-                                                     "fld_demoShared":  "shared neutral value"
+                                                     "severity":  "normal",
+                                                     "priority":  "50",
+                                                     "status":  "approved",
+                                                     "created":  "2026-06-07T06:00:00.0000000-03:00",
+                                                     "updated":  "2026-10-05T06:00:00.0000000-03:00",
+                                                     "fld_prototype":  {
+                                                                                    "type":  "text/plain",
+                                                                                    "value":  "Sample readSignalSample(Channel channel);"
+                                                                                },
+                                                     "fld_interfaceContract":  {
+                                                                                   "type":  "text/html",
+                                                                                   "value":  "\u003ctable\u003e\u003ctr\u003e\u003cth\u003eInput\u003c/th\u003e\u003cth\u003eOutput\u003c/th\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003echannel\u003c/td\u003e\u003ctd\u003esample\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003emode\u003c/td\u003e\u003ctd\u003estatus\u003c/td\u003e\u003c/tr\u003e\u003c/table\u003e"
+                                                                               }
                                                  },
                                   "relationships":  {
                                                         "project":  {
@@ -184,26 +270,83 @@ globalThis.palonoirDefaultProjects = [
                                                                                      "id":  "Project_C"
                                                                                  }
                                                                     },
+                                                        "linkedWorkItems":  {
+                                                                                "data":  [
+                                                                                             {
+                                                                                                 "type":  "linkedworkitems",
+                                                                                                 "id":  "Project_C/CITEM-101/contains/Project_C/CITEM-102"
+                                                                                             },
+                                                                                             {
+                                                                                                 "type":  "linkedworkitems",
+                                                                                                 "id":  "Project_C/CITEM-101/contains/Project_C/CITEM-103"
+                                                                                             }
+                                                                                         ],
+                                                                                "links":  {
+                                                                                              "related":  "https://palonoir.example/Project_C/CITEM-101/linkedworkitems"
+                                                                                          }
+                                                                            },
                                                         "author":  {
                                                                        "data":  {
                                                                                     "type":  "users",
-                                                                                    "id":  "example_author"
+                                                                                    "id":  "demo_author"
                                                                                 }
                                                                    },
                                                         "assignee":  {
                                                                          "data":  [
                                                                                       {
                                                                                           "type":  "users",
-                                                                                          "id":  "item_c_owner"
+                                                                                          "id":  "citem_owner"
                                                                                       }
                                                                                   ]
                                                                      }
                                                     },
                                   "links":  {
-                                                "self":  "https://palonoir.example/Project_C/ITEM_C-101",
-                                                "portal":  "https://palonoir.example/Project_C/ITEM_C-101/view"
+                                                "self":  "https://palonoir.example/Project_C/CITEM-101",
+                                                "portal":  "https://palonoir.example/Project_C/CITEM-101/view"
                                             }
-                              }
+                              },
+                     "included":  [
+                                      {
+                                          "type":  "linkedworkitems",
+                                          "id":  "Project_C/CITEM-101/contains/Project_C/CITEM-102",
+                                          "attributes":  {
+                                                             "suspect":  false
+                                                         },
+                                          "links":  {
+                                                        "self":  "https://palonoir.example/Project_C/CITEM-101/contains/Project_C/CITEM-102"
+                                                    }
+                                      },
+                                      {
+                                          "type":  "linkedworkitems",
+                                          "id":  "Project_C/CITEM-101/contains/Project_C/CITEM-103",
+                                          "attributes":  {
+                                                             "suspect":  false
+                                                         },
+                                          "links":  {
+                                                        "self":  "https://palonoir.example/Project_C/CITEM-101/contains/Project_C/CITEM-103"
+                                                    }
+                                      },
+                                      {
+                                          "type":  "workitems",
+                                          "id":  "Project_C/CITEM-102",
+                                          "attributes":  {
+                                                             "id":  "CITEM-102",
+                                                             "type":  "wi_highLevelReq",
+                                                             "title":  "readSignalSample_HLR_1",
+                                                             "status":  "approved"
+                                                         }
+                                      },
+                                      {
+                                          "type":  "workitems",
+                                          "id":  "Project_C/CITEM-103",
+                                          "attributes":  {
+                                                             "id":  "CITEM-103",
+                                                             "type":  "wi_highLevelReq",
+                                                             "title":  "readSignalSample_HLR_2",
+                                                             "status":  "approved"
+                                                         }
+                                      }
+                                  ]
                  }
     }
 ];

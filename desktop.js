@@ -16,27 +16,21 @@
     { name: "Project_B", prefix: "ITEM_B", items: [{ file: "ITEM_B-101.json", document: defaultProjects[1] }] },
     { name: "Project_C", prefix: "ITEM_C", items: [{ file: "ITEM_C-101.json", document: defaultProjects[2] }] }
   ];
-  const generatedProjects = Array.isArray(globalThis.palonoirProjectData)
-    ? globalThis.palonoirProjectData.filter(project => project?.items?.length)
+  const generatedProjects = Array.isArray(globalThis.palonoirGeneratedProjects)
+    ? globalThis.palonoirGeneratedProjects.filter(project => project?.items?.length)
     : [];
   let projectCatalog = generatedProjects.length ? generatedProjects : bundledProjects;
   const entryDocument = entry => entry?.document || entry;
-  const projectSlots = Array.from({ length: 3 }, (_, index) => {
-    const project = projectCatalog[index];
-    const document = project ? entryDocument(project.items[0]) : null;
-    return {
-      label: project?.name || "Comparison " + (index + 1),
-      idPrefix: project?.prefix || "",
-      document,
-      item: document?.item?.data || null
-    };
-  });
+  const projectColors = ["#78edac", "#4aa3ff", "#c58cff", "#ffd447", "#ff6961", "#29d4c7"];
+  const projectColor = index => projectColors[index % projectColors.length];
   let renderComparison;
-  let detailViewport;
-  const detailContent = element("section", "cell-detail");
 
   main.classList.add("sgui-workspace");
-  subtitle.textContent = item.id + " · " + attributes.length + " attributes · " + relationships.length + " relationships";
+  const updateSubtitle = () => {
+    subtitle.textContent = projectCatalog.length + " projects · "
+      + projectCatalog.reduce((total, project) => total + project.items.length, 0) + " work items";
+  };
+  updateSubtitle();
 
   const scalarType = value => {
     if("string" === typeof value && /^-?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) return "number";
@@ -91,27 +85,65 @@
     return element("span", "field-value", text);
   };
 
+  const makeStructuredValue = value => {
+    if(Array.isArray(value)) {
+      const list = element("div", "structured-list");
+      value.forEach(item => list.append(makeStructuredValue(item)));
+      return list;
+    }
+    if(value && "object" === typeof value) return makeStructuredItem(value);
+    return makeScalarValue(value);
+  };
+
   const makeStructuredItem = (value, className = "") => {
     const item = element("div", "structured-item" + (className ? " " + className : ""));
     Object.entries(value).forEach(([key, itemValue]) => {
       const row = element("div", "structured-row");
-      row.append(element("span", "structured-key", key), makeScalarValue(itemValue));
+      row.append(element("span", "structured-key", key), makeStructuredValue(itemValue));
       item.append(row);
     });
     return item;
   };
 
+  const makeDocumentTables = value => {
+    const source = new DOMParser().parseFromString(String(value), "text/html");
+    const sourceTables = Array.from(source.querySelectorAll("table"));
+    if(!sourceTables.length) return null;
+
+    const documentTables = element("div", "document-tables");
+    sourceTables.forEach(sourceTable => {
+      const scroller = element("div", "document-table-scroll");
+      const table = element("table", "document-table");
+      const captionText = sourceTable.caption?.textContent.replace(/\s+/g, " ").trim();
+      if(captionText) table.append(element("caption", "", captionText));
+
+      const body = element("tbody");
+      Array.from(sourceTable.rows).forEach(sourceRow => {
+        const row = element("tr");
+        Array.from(sourceRow.cells).forEach(sourceCell => {
+          const tagName = "TH" === sourceCell.tagName ? "th" : "td";
+          const text = sourceCell.textContent.replace(/\s+/g, " ").trim();
+          const cell = element(tagName, "", text);
+          if(sourceCell.colSpan > 1) cell.colSpan = sourceCell.colSpan;
+          if(sourceCell.rowSpan > 1) cell.rowSpan = sourceCell.rowSpan;
+          if("th" === tagName && sourceCell.scope) cell.scope = sourceCell.scope;
+          row.append(cell);
+        });
+        if(row.children.length) body.append(row);
+      });
+      if(!body.children.length) return;
+      table.append(body);
+      scroller.append(table);
+      documentTables.append(scroller);
+    });
+    return documentTables.children.length ? documentTables : null;
+  };
+
   const makeHTMLValue = value => {
-    const frame = element("iframe", "html-value-frame");
-    frame.title = "Rendered Palo Noir HTML value";
-    frame.setAttribute("sandbox", "");
-    frame.setAttribute("referrerpolicy", "no-referrer");
-    frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>
-      :root{color-scheme:dark}body{margin:0;padding:10px;color:#edf6f1;background:#030806;font:16px/1.45 Consolas,monospace;overflow:hidden}
-      table{width:100%;border-collapse:collapse}th,td{padding:7px 9px;border:1px solid #285e49;text-align:left;vertical-align:top}
-      th{color:#61d095;background:#0b1814}a{color:#61d095}p:first-child{margin-top:0}p:last-child{margin-bottom:0}
-    </style>${String(value)}`;
-    return frame;
+    const documentTables = makeDocumentTables(value);
+    if(documentTables) return documentTables;
+    const source = new DOMParser().parseFromString(String(value), "text/html");
+    return element("p", "field-value html-text-value", source.body.textContent.replace(/\s+/g, " ").trim());
   };
 
   const makeValueElement = (name, value) => {
@@ -143,78 +175,6 @@
     return makeScalarValue(value);
   };
 
-  const makeCompactValueElement = (name, value) => {
-    if(Array.isArray(value)) {
-      const labels = value.map(item => item && "object" === typeof item ? item.role || item.id || Object.keys(item).join("/") : String(item));
-      return element("span", "compact-value", value.length + " item" + (1 === value.length ? "" : "s") + " · " + labels.join(", "));
-    }
-    if(value && "object" === typeof value && "type" in value && "value" in value) {
-      const source = String(value.value);
-      if("text/html" === value.type) {
-        const template = document.createElement("template");
-        template.innerHTML = source;
-        const table = template.content.querySelector("table");
-        const text = template.content.textContent.trim().replace(/\s+/g, " ");
-        const rowCount = table?.querySelectorAll("tr").length || 0;
-        return element("span", "compact-value", table ? rowCount + " row" + (1 === rowCount ? "" : "s") : text || "HTML content");
-      }
-      return element("span", "compact-value", source);
-    }
-    if(value && "object" === typeof value)
-      return element("span", "compact-value", Object.keys(value).join(", "));
-    if("string" === typeof value && /^https?:\/\//i.test(value)) {
-      const parsed = new URL(value);
-      const label = parsed.hostname.replace(/^www\./, "") + parsed.pathname.replace(/\/$/, "");
-      const anchor = link(value, label, "value-link compact-value");
-      anchor.target = "_blank";
-      anchor.rel = "noopener";
-      anchor.title = value;
-      return anchor;
-    }
-    return makeScalarValue(value);
-  };
-
-  const showCellDetail = (slot, name, value) => {
-    const heading = slot.label + " · " + name;
-    const kind = valueType(value);
-    const text = valueText(value);
-    const structured = Array.isArray(value) || (value && "object" === typeof value && !("type" in value && "value" in value));
-    const mode = "text/html" === kind ? "document" : structured ? "structured" : text.length > 48 || text.includes("\n") ? "text" : "compact";
-    const template = "document" === mode ? document.createElement("template") : null;
-    if(template) template.innerHTML = text;
-    const table = template?.content.querySelector("table");
-    const documentRows = table?.querySelectorAll("tr").length || 0;
-    const documentColumns = table?.querySelector("tr")?.children.length || 0;
-    const documentFrameHeight = table ? Math.max(104, documentRows * 38 + 22) : 0;
-    const structuredRows = Array.isArray(value)
-      ? value.map(entry => entry && "object" === typeof entry ? Object.keys(entry).length : 1).reduce((total, count) => total + count, 0)
-      : structured ? Object.keys(value).length : 0;
-    const detailValue = makeValueElement(name, value);
-    if(value && "object" === typeof value && "type" in value && "value" in value)
-      detailValue.querySelector(":scope > .value-badge")?.remove();
-    if(table)
-      detailValue.querySelector(".html-value-frame").style.height = documentFrameHeight + "px";
-    detailContent.replaceChildren(detailValue);
-    detailViewport.dataset.windowTitle = heading;
-    detailViewport.dataset.detailMode = mode;
-    detailViewport.querySelector(".window-title").textContent = heading;
-    const taskbarButton = document.querySelector('[data-taskbar-window="detail"]');
-    taskbarButton.textContent = "Details · " + name;
-    taskbarButton.title = heading;
-    setViewportMaximized(detailViewport, false);
-    const preferredWidth = "document" === mode ? documentColumns ? 640 + documentColumns * 160 : 760 : "structured" === mode ? 820 : "text" === mode ? 760 : 520;
-    const preferredHeight = "document" === mode ? Math.min(560, documentFrameHeight + 64) : "structured" === mode ? Math.min(560, 72 + structuredRows * 34) : "text" === mode ? 150 : 120;
-    const width = Math.round(Math.min(desktop.clientWidth - 32, preferredWidth));
-    const height = Math.round(Math.min(desktop.clientHeight - 32, preferredHeight));
-    detailViewport.style.left = Math.round((desktop.clientWidth - width) / 2) + "px";
-    detailViewport.style.top = Math.round(Math.max(16, (desktop.clientHeight - height) * .32)) + "px";
-    detailViewport.style.right = "auto";
-    detailViewport.style.bottom = "auto";
-    detailViewport.style.width = width + "px";
-    detailViewport.style.height = height + "px";
-    activateViewport(detailViewport);
-  };
-
   const makeOverview = () => {
     const content = element("section", "model-overview");
     const title = element("h1", "", item.attributes.id || item.id);
@@ -243,180 +203,460 @@
   };
 
   const makeFields = () => {
-    const content = element("section", "field-explorer");
-    const loaders = element("div", "project-loaders");
-    const toolbar = element("div", "field-toolbar");
-    const search = element("input");
+    const content = element("section", "field-explorer catalog-filter-explorer");
+    const toolbar = element("div", "field-toolbar catalog-filter-toolbar");
+    const fieldSearch = element("input");
     const count = element("output", "field-count");
     const folderAction = element("label", "project-folder-action", "Open project folder");
     const folderInput = element("input", "project-folder-input");
-    search.type = "search";
-    search.placeholder = "Filter the comparison by field, type, or value";
-    search.setAttribute("aria-label", search.placeholder);
+    const boardScroll = element("div", "comparison-board-scroll");
+    const board = element("div", "comparison-board match-board");
+    const relationshipRoles = ["refines", "verifies", "implements", "derived_from", "contains", "corrects"];
+    let catalogItems = [];
+    let indexPages = new Map();
+    let catalogByPath = new Map();
+    let indexLoadGeneration = 0;
+    let indexReady = false;
+    let matches = [];
+    let matchGroups = [];
+    let activeField = "";
+    let currentIndex = -1;
+    let currentPinned = false;
+    let matchStage = null;
+
+    fieldSearch.type = "search";
+    fieldSearch.placeholder = "Search all work-item content";
+    fieldSearch.autocomplete = "off";
+    fieldSearch.setAttribute("aria-label", fieldSearch.placeholder);
+    fieldSearch.autofocus = true;
     folderInput.type = "file";
     folderInput.multiple = true;
-    folderInput.accept = ".json,application/json";
     folderInput.id = "project-folder-input";
     folderInput.setAttribute("webkitdirectory", "");
     folderInput.setAttribute("directory", "");
     folderInput.setAttribute("aria-label", "Open folder containing Palo Noir project folders");
     folderAction.htmlFor = folderInput.id;
-    toolbar.append(search, count, folderAction, folderInput);
+    toolbar.append(fieldSearch, count, folderAction, folderInput);
+    boardScroll.append(board);
+    content.append(toolbar, boardScroll);
 
-    const boardScroll = element("div", "comparison-board-scroll");
-    const board = element("div", "comparison-board");
-    const statusNodes = [];
-    const itemSelects = [];
-    const projectSelects = [];
-    const projectChoices = [];
-    let rows = [];
-    let renderedSections = [];
-    let comparisonRail;
-    let differenceCount = 0;
-
-    const fieldGroups = [
-      { key: "identity", label: "Identity", matches: name => ["id", "type", "title", "description"].includes(name) },
-      { key: "lifecycle", label: "Lifecycle", matches: name => /^(severity|priority|status|created|updated)$/.test(name) },
-      { key: "custom", label: "Custom", matches: name => /^fld_/.test(name) },
-      { key: "other", label: "Other", matches: () => true }
-    ];
-    const contextOnlyFields = new Set(["id", "created", "updated"]);
-    const fieldGroup = name => fieldGroups.find(group => group.matches(name));
     const fieldLabel = name => name
+      .replace(/^relationshipRole\./, "")
       .replace(/^fld_/, "")
       .replace(/_/g, " ")
       .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
       .replace(/\burl\b/ig, "URL")
       .replace(/^./, letter => letter.toUpperCase());
-    const fieldLayout = (name, group, presentEntries) => {
-      const firstValue = presentEntries[0]?.value;
-      const kind = presentEntries.length ? valueType(firstValue) : "missing";
-      if("description" === name) return "narrative";
-      if("lifecycle" === group.key || "number" === kind) return "metric";
-      if("boolean" === kind) return "flag";
-      if("url" === kind) return "link";
-      if("text/html" === kind) return "document";
-      if("array" === kind) return "collection";
-      return "technical";
-    };
 
-    const readProjectDocument = (document, label) => {
-      const loadedItem = document?.item?.data;
-      if(!loadedItem?.attributes || "object" !== typeof loadedItem.attributes)
-        throw new Error(label + " is not a Palo Noir work-item document with item.data.attributes");
-      return loadedItem;
-    };
-
-    const updateProjectStatus = index => {
-      const slot = projectSlots[index];
-      const status = statusNodes[index];
-      if(!status) return;
-      status.textContent = slot.item
-        ? (slot.item.attributes.id || slot.item.id || slot.label) + " · created " + shortDate(slot.item.attributes.created) + " · updated " + shortDate(slot.item.attributes.updated)
-        : slot.label + " not loaded";
-      status.classList.toggle("is-loaded", Boolean(slot.item));
-      status.classList.remove("is-error");
-    };
-
-    const setProject = (index, document, label = "Project " + (index + 1), shouldRender = true) => {
-      if(index < 0 || index >= projectSlots.length) throw new Error("Project slot index is outside the comparison table");
-      const loadedItem = readProjectDocument(document, label);
-      projectSlots[index] = { ...projectSlots[index], sourceLabel: label, document, item: loadedItem };
-      updateProjectStatus(index);
-      if(shouldRender) renderComparison();
-    };
-
-    const selectCatalogProject = (index, catalogIndex, preferredType = null, shouldRender = true) => {
-      const project = projectCatalog[catalogIndex];
-      const selector = itemSelects[index];
-      const projectSelector = projectSelects[index];
-      if(!project) {
-        projectChoices[index] = [];
-        selector.replaceChildren();
-        projectSelector.selectedIndex = -1;
-        projectSlots[index] = { label: "Comparison " + (index + 1), idPrefix: "", document: null, item: null };
-        updateProjectStatus(index);
-        if(shouldRender) renderComparison();
-        return;
-      }
-      const choices = project.items.map((entry, itemIndex) => {
-        const document = entryDocument(entry);
-        const loadedItem = readProjectDocument(document, entry.file || project.name + " item " + (itemIndex + 1));
-        const label = (loadedItem.attributes.id || loadedItem.id || "Item " + (itemIndex + 1)) + " · " + (loadedItem.attributes.type || "unknown type");
-        return { document, label: entry.file || label };
+    const ignored = new Set(["the", "and", "it", "to", "an", "by", "was", "is", "in", "as", "for", "of", "up", "a", "un", "con", "del", "por", "que", "es", "en", "de", "la", "el", "para", "los", "las"]);
+    const clean = value => String(value ?? "")
+      .toLocaleLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replaceAll("º", "o")
+      .replaceAll("ª", "a");
+    const resolve = (names, postings, words) => {
+      const hits = new Set();
+      (names || []).forEach((name, wordIndex) => {
+        if(words.some(word => name.includes(word)))
+          (postings[wordIndex] || []).forEach(fieldIndex => hits.add(fieldIndex));
       });
-      const selectedIndex = Math.max(0, preferredType ? choices.findIndex(choice => choice.document.item.data.attributes.type === preferredType) : 0);
-      projectChoices[index] = choices;
-      selector.replaceChildren(...choices.map(choice => element("option", "", choice.label.replace(/^.*[\\/]/, ""))));
-      selector.selectedIndex = selectedIndex;
-      selector.setAttribute("aria-label", "Select a work item from " + project.name);
-      projectSelector.value = String(catalogIndex);
-      projectSlots[index] = { label: project.name, idPrefix: project.prefix || project.name, document: null, item: null, catalogIndex };
-      const choice = choices[selectedIndex];
-      if(choice) setProject(index, choice.document, choice.label, false);
-      if(shouldRender) renderComparison();
+      return hits;
     };
 
-    const refreshProjectSelectors = (shouldRender = true) => {
-      projectSelects.forEach((selector, index) => {
-        selector.replaceChildren(...projectCatalog.map(project => element("option", "", project.name)));
-        [...selector.options].forEach((option, catalogIndex) => option.value = String(catalogIndex));
-        selectCatalogProject(index, index < projectCatalog.length ? index : -1, null, false);
-      });
-      if(shouldRender) renderComparison();
-    };
+    const joinedPath = (left, right) => [left, right].filter(Boolean).join("/");
+    const normalizedPath = value => String(value || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").toLocaleLowerCase();
+    const indexPageFolders = page => new Set([page?.name, page?.content]
+      .flatMap(index => Array.isArray(index?.folders) ? index.folders : [])
+      .filter(Boolean));
 
-    projectSlots.forEach((slot, index) => {
-      const loader = element("div", "project-loader");
-      loader.dataset.projectIndex = String(index);
-      const status = element("span", "project-loader-status");
-      const projectSelector = element("select", "project-catalog-select");
-      const selector = element("select", "project-item-select");
-      projectSelector.setAttribute("aria-label", "Select project for comparison " + (index + 1));
-      projectSelector.addEventListener("change", () => {
-        const preferredType = projectSlots[index].item?.attributes?.type || null;
-        selectCatalogProject(index, Number(projectSelector.value), preferredType);
-      });
-      selector.addEventListener("change", () => {
-        const choice = projectChoices[index][selector.selectedIndex];
-        if(!choice) return;
-        const selectedType = choice.document.item.data.attributes.type;
-        setProject(index, choice.document, choice.label, false);
-        projectChoices.forEach((availableChoices, projectIndex) => {
-          if(projectIndex === index) return;
-          const matchingIndex = availableChoices.findIndex(available => available.document.item.data.attributes.type === selectedType);
-          if(matchingIndex < 0) return;
-          const matchingChoice = availableChoices[matchingIndex];
-          itemSelects[projectIndex].selectedIndex = matchingIndex;
-          setProject(projectIndex, matchingChoice.document, matchingChoice.label, false);
-        });
-        renderComparison();
-      });
-      statusNodes.push(status);
-      itemSelects.push(selector);
-      projectSelects.push(projectSelector);
-      projectChoices.push([]);
-      loader.append(projectSelector, selector, status);
-      loaders.append(loader);
+    const readIndexFrame = source => new Promise((resolvePage, rejectPage) => {
+      const frame = document.createElement("iframe");
+      frame.hidden = true;
+      document.body.append(frame);
+      const finish = (error, page) => {
+        clearTimeout(timeout);
+        removeEventListener("message", receive);
+        frame.remove();
+        if(error) rejectPage(error);
+        else resolvePage(page);
+      };
+      const receive = event => {
+        const page = event.data;
+        if(event.source !== frame.contentWindow
+          || "llc-drive-index-page" !== page?.type
+          || 6 !== page?.schema_version
+          || "llc_index" !== page?.index_engine) return;
+        finish(null, page);
+      };
+      const timeout = setTimeout(() => finish(new Error("LLC index page did not answer.")), 5000);
+      addEventListener("message", receive);
+      frame.addEventListener("error", () => finish(new Error("LLC index page could not be loaded.")), { once: true });
+      if(source.html !== undefined) frame.srcdoc = source.html;
+      else frame.src = source.url;
     });
 
-    refreshProjectSelectors(false);
+    const loadIndexTree = async readPage => {
+      const generation = ++indexLoadGeneration;
+      const pages = new Map();
+      const visit = async path => {
+        const source = await readPage(path);
+        if(!source) throw new Error("Missing " + joinedPath(path, "llc_index.html"));
+        const page = await readIndexFrame(source);
+        pages.set(path, page);
+        await [...indexPageFolders(page)].reduce(
+          (previous, folder) => previous.then(() => visit(joinedPath(path, folder))),
+          Promise.resolve()
+        );
+      };
+      indexReady = false;
+      await visit("");
+      if(generation !== indexLoadGeneration) return false;
+      indexPages = pages;
+      indexReady = true;
+      return true;
+    };
+
+    const defaultIndexPage = path => Promise.resolve({
+      url: new URL("./examples/" + joinedPath(path, "llc_index.html"), location.href).href
+    });
+
+    const indexedItemPaths = words => {
+      const paths = new Set();
+      indexPages.forEach((page, pagePath) => {
+        const contentIndex = page?.content;
+        if(!contentIndex) return;
+        resolve(contentIndex.names, contentIndex.indices, words).forEach(itemIndex => {
+          if(itemIndex >= contentIndex.files.length) return;
+          const file = contentIndex.files[itemIndex];
+          if(/\.json$/i.test(file)) paths.add(normalizedPath(joinedPath(pagePath, file)));
+        });
+      });
+      return paths;
+    };
+
+    const linkedWorkItemFields = record => {
+      const jsonDocument = record.document?.item || record.document || {};
+      const included = Array.isArray(jsonDocument.included) ? jsonDocument.included : [];
+      const relationship = record.item.relationships?.linkedWorkItems;
+      const identifiers = Array.isArray(relationship?.data) ? relationship.data : relationship?.data ? [relationship.data] : [];
+      const includedLinks = new Map(included
+        .filter(resource => "linkedworkitems" === resource?.type)
+        .map(resource => [resource.id, resource]));
+      const targetWorkItems = new Map(included
+        .filter(resource => "workitems" === resource?.type)
+        .map(resource => [resource.id, resource]));
+      const fields = new Map();
+      identifiers.filter(identifier => "linkedworkitems" === identifier?.type).forEach(identifier => {
+        const parts = String(identifier.id || "").split("/");
+        if(5 !== parts.length || !relationshipRoles.includes(parts[2])) return;
+        const role = parts[2];
+        const targetId = parts.slice(3).join("/");
+        const linkResource = includedLinks.get(identifier.id);
+        const target = targetWorkItems.get(targetId);
+        const linkedItem = { id: targetId };
+        if(target?.attributes?.title) linkedItem.title = target.attributes.title;
+        if(target?.attributes?.status) linkedItem.status = target.attributes.status;
+        if(Object.hasOwn(linkResource?.attributes || {}, "suspect")) linkedItem.suspect = linkResource.attributes.suspect;
+        const selfLink = linkResource?.links?.self || identifier.links?.self;
+        if(selfLink) linkedItem.link = selfLink;
+        const name = "relationshipRole." + role;
+        const values = fields.get(name) || [];
+        if(!values.some(value => comparisonSignature(value) === comparisonSignature(linkedItem))) values.push(linkedItem);
+        fields.set(name, values);
+      });
+      return fields;
+    };
+
+    const comparisonFields = record => {
+      const fields = new Map(Object.entries(record.item.attributes));
+      linkedWorkItemFields(record).forEach((value, name) => fields.set(name, value));
+      return fields;
+    };
+
+    const setComparisonTitle = title => {
+      const comparisonViewport = document.querySelector('[data-window-id="fields"]');
+      if(!comparisonViewport) return;
+      comparisonViewport.dataset.windowTitle = title;
+      comparisonViewport.querySelector(".window-title").textContent = title;
+      const comparisonButton = viewportButtons.querySelector('[data-taskbar-window="fields"]');
+      comparisonButton.textContent = title;
+      comparisonButton.title = title;
+    };
+
+    const clearResults = (message, state = catalogItems.length + " work items ready") => {
+      matches = [];
+      matchGroups = [];
+      activeField = "";
+      currentIndex = -1;
+      currentPinned = false;
+      matchStage = null;
+      board.replaceChildren();
+      boardScroll.scrollTop = 0;
+      if(message) board.append(element("p", "match-message", message));
+      count.textContent = state;
+      setComparisonTitle("Work-item search");
+    };
+
+    const refreshCatalog = () => {
+      catalogItems = projectCatalog.flatMap((project, projectIndex) =>
+        project.items.map((entry, itemIndex) => {
+          const document = entryDocument(entry);
+          const loadedItem = document?.item?.data;
+          if(!loadedItem?.attributes || "object" !== typeof loadedItem.attributes) return null;
+          return { project, projectIndex, entry, itemIndex, document, item: loadedItem };
+        }).filter(Boolean)
+      );
+      catalogByPath = new Map(catalogItems.map(record => [
+        normalizedPath(joinedPath(record.project.name, record.entry.file)),
+        record
+      ]));
+      fieldSearch.value = "";
+      runFilter();
+      updateSubtitle();
+    };
+
+    const renderedFieldValue = (name, value) => {
+      const rendered = makeValueElement(name, value);
+      rendered.querySelector(":scope > .value-badge.is-rich")?.remove();
+      return rendered;
+    };
+
+    const logicalSignature = (name, value) => {
+      if(name.startsWith("relationshipRole.") && Array.isArray(value)) {
+        const targets = value.map(target => ({
+          title: target?.title || target?.id || "",
+          suspect: Boolean(target?.suspect)
+        })).sort((left, right) => left.title.localeCompare(right.title));
+        return "relationship:" + JSON.stringify(targets);
+      }
+      return comparisonSignature(value);
+    };
+
+    const topologyText = record => [...record.fields.entries()]
+      .filter(([name]) => name.startsWith("relationshipRole."))
+      .flatMap(([name, values]) => values.map(value => fieldLabel(name) + " → " + (value.title || value.id)))
+      .join(" · ");
+
+    const differingFields = records => {
+      const ignoredFields = new Set(["id", "type", "created", "updated"]);
+      const names = [...new Set(records.flatMap(record => [...record.fields.keys()]))];
+      return names.filter(name => {
+        if(ignoredFields.has(name)) return false;
+        const signatures = new Set(records.map(record => record.fields.has(name) ? logicalSignature(name, record.fields.get(name)) : "missing"));
+        return signatures.size > 1;
+      });
+    };
+
+    const distinctValues = (records, name) => {
+      const values = new Map();
+      records.forEach(record => {
+        const present = record.fields.has(name);
+        const value = present ? record.fields.get(name) : undefined;
+        const signature = present ? logicalSignature(name, value) : "missing";
+        const group = values.get(signature) || { present, value, records: [] };
+        group.records.push(record);
+        values.set(signature, group);
+      });
+      return [...values.values()];
+    };
+
+    const makeDifferenceField = (records, name) => {
+      const details = element("details", "difference-field");
+      const summary = element("summary", "difference-field-summary");
+      const values = distinctValues(records, name);
+      summary.append(
+        element("strong", "", fieldLabel(name)),
+        element("span", "", values.length + " distinct value" + (1 === values.length ? "" : "s"))
+      );
+      const valueGrid = element("div", "difference-values");
+      values.forEach(group => {
+        const card = element("article", "difference-value" + (group.present ? "" : " is-missing"));
+        const owners = element("div", "difference-owners");
+        group.records.forEach(record => {
+          const owner = element("span", "difference-owner", record.project.name);
+          owner.style.setProperty("--project-color", projectColor(record.projectIndex));
+          owners.append(owner);
+        });
+        const value = element("div", "difference-value-content");
+        value.append(group.present ? renderedFieldValue(name, group.value) : element("em", "", "Absent"));
+        card.append(owners, value);
+        valueGrid.append(card);
+      });
+      details.append(summary, valueGrid);
+      return details;
+    };
+
+    const makeMatchGroup = group => {
+      const records = group.records;
+      const differences = differingFields(records);
+      const details = element("details", "match-group");
+      const summary = element("summary", "match-group-summary");
+      const identity = element("span", "match-group-identity");
+      const projects = element("span", "match-group-projects");
+      identity.append(
+        element("strong", "", group.title),
+        element("span", "", group.type + " · " + differences.length + " content difference" + (1 === differences.length ? "" : "s"))
+      );
+      records.forEach(record => {
+        const id = String(record.item.attributes.id || record.item.id || record.entry.file);
+        const project = element("span", "match-group-project", record.project.name + " · " + id);
+        project.style.setProperty("--project-color", projectColor(record.projectIndex));
+        projects.append(project);
+      });
+      summary.append(identity, projects);
+
+      const body = element("div", "match-group-body");
+      const topology = topologyText(records[0]);
+      if(topology) body.append(element("p", "match-group-topology", topology));
+      if(differences.length) differences.forEach(name => body.append(makeDifferenceField(records, name)));
+      else body.append(element("p", "match-message", "No content differences between these corresponding items."));
+      details.append(summary, body);
+      return details;
+    };
+
+    const renderGroups = () => {
+      if(!matchStage) return;
+      matchStage.replaceChildren(...matchGroups.map(makeMatchGroup));
+    };
+
+    const renderCurrent = () => {
+      if(!matchStage || currentIndex < 0 || currentIndex >= matchGroups.length) return;
+      const groups = [...matchStage.querySelectorAll(".match-group")];
+      if(!groups.length) renderGroups();
+      const target = matchStage.querySelectorAll(".match-group")[currentIndex];
+      if(!target) return;
+      target.open = true;
+      currentPinned = true;
+    };
+
+    const runFilter = () => {
+      const query = fieldSearch.value.trim();
+      board.replaceChildren();
+      boardScroll.scrollTop = 0;
+      matchStage = null;
+      currentIndex = -1;
+      currentPinned = false;
+      if(query && !indexReady) {
+        clearResults("The generated LLC index is not ready.", catalogItems.length + " work items · index unavailable");
+        return;
+      }
+
+      const rawWords = clean(query).split(/\s+/).filter(Boolean);
+      const words = rawWords.filter(word => !ignored.has(word));
+      if(!words.length) words.push(...rawWords);
+      const sourceRecords = query
+        ? [...indexedItemPaths(words)].map(path => catalogByPath.get(path)).filter(Boolean)
+        : catalogItems;
+      activeField = query;
+      matches = sourceRecords.flatMap(record => {
+        const fields = comparisonFields(record);
+        const matchedFields = query
+          ? [...fields.entries()]
+            .filter(([name, value]) => {
+              const text = clean(name + " " + fieldLabel(name) + " " + valueText(value));
+              return words.every(word => text.includes(word));
+            })
+            .map(([name]) => name)
+          : [];
+        if(query && !matchedFields.length) return [];
+        const primaryField = matchedFields[0]
+          || (fields.has("title") ? "title" : fields.keys().next().value);
+        return [{
+          ...record,
+          fields,
+          matchedFields,
+          primaryField
+        }];
+      }).sort((left, right) => left.project.name.localeCompare(right.project.name)
+        || String(left.item.attributes.id || left.item.id || "").localeCompare(String(right.item.attributes.id || right.item.id || "")));
+
+      if(!matches.length) {
+        clearResults("No indexed work item contains that text.", "0 matches");
+        return;
+      }
+
+      const structuralMatches = new Map();
+      matches.filter(match => topologyText(match)).forEach(match => {
+        const type = String(match.item.attributes.type || "work item");
+        const key = clean(type + "\n" + topologyText(match));
+        const records = structuralMatches.get(key) || [];
+        records.push(match);
+        structuralMatches.set(key, records);
+      });
+      const groupedMatches = new Map();
+      matches.forEach(match => {
+        const title = String(match.item.attributes.title || match.entry.file || match.item.attributes.id || "Unnamed item");
+        const type = String(match.item.attributes.type || "work item");
+        const structure = clean(type + "\n" + topologyText(match));
+        const structuralPeers = structuralMatches.get(structure) || [];
+        const hasOnePerProject = structuralPeers.length > 1
+          && structuralPeers.length === new Set(structuralPeers.map(record => record.projectIndex)).size;
+        const key = hasOnePerProject ? "graph\n" + structure : "title\n" + clean(type + "\n" + title);
+        const group = groupedMatches.get(key) || { title, type, records: [] };
+        group.records.push(match);
+        groupedMatches.set(key, group);
+      });
+      matchGroups = [...groupedMatches.values()].sort((left, right) => left.title.localeCompare(right.title));
+
+      const projectCount = new Set(matches.map(match => match.projectIndex)).size;
+      const inspector = element("details", "match-inspector");
+      const inspectorSummary = element("summary", "match-inspector-summary");
+      const summaryIdentity = element("span", "match-summary-identity");
+      const summaryHint = element("span", "match-summary-hint", "Open a corresponding title to compare");
+      summaryIdentity.append(
+        element("strong", "", matchGroups.length + " corresponding title" + (1 === matchGroups.length ? "" : "s")),
+        element("span", "", matches.length + " work items" + (query ? " · \u201c" + query + "\u201d" : "") + " · " + projectCount + " projects")
+      );
+      inspectorSummary.append(summaryIdentity, summaryHint);
+      matchStage = element("div", "match-stage");
+      inspector.append(inspectorSummary, matchStage);
+      inspector.addEventListener("toggle", () => {
+        if(inspector.open) {
+          if(currentIndex < 0) currentIndex = 0;
+          if(!matchStage.children.length) renderGroups();
+          if(currentPinned) renderCurrent();
+        }
+        else {
+          currentIndex = -1;
+          currentPinned = false;
+          matchStage.replaceChildren();
+        }
+      });
+      inspector.open = true;
+      renderGroups();
+      board.append(inspector);
+      count.textContent = matchGroups.length + " titles · " + matches.length + " items";
+      setComparisonTitle((query || "All work items") + " · " + matchGroups.length + " corresponding titles");
+    };
+
+    fieldSearch.addEventListener("input", runFilter);
 
     folderInput.addEventListener("change", event => {
       folderAction.classList.remove("is-error");
       folderAction.textContent = "Reading folder…";
-      const files = [...event.target.files].filter(file => /\.json$/i.test(file.name));
-      globalThis.palonoirFolderLoadPromise = Promise.all(files.map(file => {
+      const selectedFiles = [...event.target.files];
+      const files = selectedFiles.filter(file => /\.json$/i.test(file.name));
+      const indexFiles = new Map(selectedFiles
+        .filter(file => /^llc_index\.html$/i.test(file.name))
+        .map(file => {
+          const parts = (file.webkitRelativePath || file.name).split(/[\\/]/).filter(Boolean);
+          return [normalizedPath(parts.slice(1).join("/")), file];
+        }));
+      const indexPromise = loadIndexTree(async path => {
+        const file = indexFiles.get(normalizedPath(joinedPath(path, "llc_index.html")));
+        return file ? { html: await file.text() } : null;
+      });
+      const documentsPromise = Promise.all(files.map(file => {
         const relativePath = file.webkitRelativePath || file.name;
         const pathParts = relativePath.split(/[\\/]/).filter(Boolean);
         if(pathParts.length < 3) return null;
-        return file.text().then(JSON.parse).then(document => {
-          readProjectDocument(document, relativePath);
-          return { projectName: pathParts[1], file: relativePath, document };
-        });
-      })).then(entries => {
+        const projectName = pathParts[pathParts.length - 2];
+        return file.text()
+          .then(text => ({ projectName, file: pathParts[pathParts.length - 1], document: JSON.parse(text) }));
+      }));
+      globalThis.palonoirFolderLoadPromise = Promise.all([documentsPromise, indexPromise]).then(([entries]) => {
         const documents = entries.filter(Boolean);
-        if(!documents.length) throw new Error("No Palo Noir JSON files were found inside project subfolders");
         const grouped = documents.reduce((projects, entry) => {
           const items = projects.get(entry.projectName) || [];
           items.push({ file: entry.file, document: entry.document });
@@ -425,15 +665,14 @@
         }, new Map());
         projectCatalog = [...grouped.entries()].map(([name, items]) => {
           items.sort((left, right) => left.file.localeCompare(right.file));
-          const firstItem = entryDocument(items[0]).item.data;
-          const itemId = String(firstItem.attributes.id || firstItem.id || "");
+          const firstItem = entryDocument(items[0])?.item?.data;
+          const itemId = String(firstItem?.attributes?.id || firstItem?.id || "");
           return { name, prefix: itemId.replace(/-\d+$/, "") || name, items };
         }).sort((left, right) => left.name.localeCompare(right.name));
-        refreshProjectSelectors();
-        folderAction.textContent = projectCatalog.length + " projects · " + documents.length + " JSONs";
+        refreshCatalog();
+        folderAction.textContent = projectCatalog.length + " projects · " + catalogItems.length + " work items";
         folderAction.title = "Open another project root";
-        globalThis.palonoirComparison.projectCatalog = projectCatalog;
-        return { projects: projectCatalog.length, items: documents.length };
+        return { projects: projectCatalog.length, items: catalogItems.length };
       }).catch(error => {
         folderAction.textContent = "Folder load failed";
         folderAction.title = error.message;
@@ -442,173 +681,58 @@
       });
     });
 
-    const updateFilter = () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      board.classList.toggle("is-filtered", Boolean(query));
-      const visible = rows.filter(row => {
-        const match = !query || row.dataset.search.includes(query);
-        row.hidden = !match;
-        return match;
-      });
-      renderedSections.forEach(section => {
-        section.hidden = !section.querySelector(".difference-field:not([hidden])");
-      });
-      if(comparisonRail)
-        comparisonRail.hidden = !comparisonRail.querySelector(".difference-section:not([hidden])");
-      count.textContent = visible.length + " / " + differenceCount + " content differences";
-    };
-
-    renderComparison = () => {
-      const loadedSlots = projectSlots.filter(slot => slot.item);
-      const originalFieldNames = [...new Set(loadedSlots.flatMap(slot => Object.keys(slot.item.attributes)))];
-      const groupOrder = new Map(fieldGroups.map((group, index) => [group.key, index]));
-      const fieldNames = originalFieldNames
-        .filter(name => !contextOnlyFields.has(name))
-        .map((name, index) => ({ name, index, group: fieldGroup(name) }))
-        .sort((left, right) => groupOrder.get(left.group.key) - groupOrder.get(right.group.key) || left.index - right.index)
-        .map(entry => entry.name);
-      differenceCount = 0;
-      board.replaceChildren();
-      renderedSections = fieldGroups.map(group => {
-        const section = element("section", "difference-section");
-        const heading = element("h2", "", group.label);
-        const grid = element("div", "difference-grid");
-        section.dataset.group = group.key;
-        section.append(heading, grid);
-        return section;
-      });
-      comparisonRail = element("div", "difference-rail");
-      comparisonRail.append(...renderedSections.slice(3));
-      board.append(...renderedSections.slice(0, 3), comparisonRail);
-      const sectionByGroup = new Map(renderedSections.map(section => [section.dataset.group, section]));
-
-      rows = fieldNames.map(name => {
-        const entries = projectSlots.map((slot, projectIndex) => {
-          const loaded = Boolean(slot.item);
-          const hasValue = loaded && Object.hasOwn(slot.item.attributes, name);
-          const timestamp = loaded ? Date.parse(slot.item.attributes.updated || slot.item.attributes.created || "") : NaN;
-          return {
-            slot,
-            projectIndex,
-            loaded,
-            hasValue,
-            timestamp,
-            value: hasValue ? slot.item.attributes[name] : undefined,
-            signature: hasValue ? comparisonSignature(slot.item.attributes[name]) : "__palonoir_missing_field__"
-          };
-        });
-        const activeEntries = entries.filter(entry => entry.loaded);
-        const valueGroups = new Map();
-        activeEntries.forEach(entry => {
-          const groupEntries = valueGroups.get(entry.signature) || [];
-          groupEntries.push(entry);
-          valueGroups.set(entry.signature, groupEntries);
-        });
-        if(activeEntries.length < 2 || valueGroups.size < 2) return null;
-
-        const presentEntries = activeEntries.filter(entry => entry.hasValue);
-        const missingEntries = activeEntries.filter(entry => !entry.hasValue);
-        const group = fieldGroup(name);
-        const row = element("article", "difference-field");
-        const nameCell = element("header", "difference-field-header");
-        const valuesCell = element("div", "comparison-variants");
-        const rowStates = [];
-        const label = fieldLabel(name);
-        const searchValues = [name, label, group.label];
-        ++differenceCount;
-        row.dataset.group = group.key;
-        row.dataset.layout = fieldLayout(name, group, presentEntries);
-        row.dataset.field = name;
-        row.title = name;
-        nameCell.append(element("h3", "", label));
-
-        valueGroups.forEach((groupEntries, signature) => {
-          const missing = "__palonoir_missing_field__" === signature;
-          let state;
-          if(missing) {
-            const newerThanEveryPresent = presentEntries.length
-              && groupEntries.every(entry => Number.isFinite(entry.timestamp)
-                && presentEntries.every(present => Number.isFinite(present.timestamp) && entry.timestamp > present.timestamp));
-            state = newerThanEveryPresent ? "removed" : "missing";
-          }
-          else if(missingEntries.length) {
-            const newerThanEveryMissing = groupEntries.every(entry => Number.isFinite(entry.timestamp)
-              && missingEntries.every(missingEntry => Number.isFinite(missingEntry.timestamp) && entry.timestamp > missingEntry.timestamp));
-            state = newerThanEveryMissing ? "added" : groupEntries.length > 1 ? "equal" : "different";
-          }
-          else state = groupEntries.length > 1 ? "equal" : "different";
-
-          const variant = element("article", "comparison-variant");
-          variant.dataset.state = state;
-          variant.dataset.projects = groupEntries.map(entry => entry.projectIndex).join(",");
-          rowStates.push(state);
-          groupEntries.forEach(entry => {
-            variant.classList.add("has-project-" + entry.projectIndex);
-            searchValues.push(entry.slot.label, entry.slot.idPrefix);
-          });
-          variant.title = groupEntries.map(entry => entry.slot.label).join(", ");
-
-          if(missing) {
-            variant.dataset.kind = "missing";
-            variant.append(element("span", "comparison-empty", "Not present"));
-            searchValues.push(state, "not present");
-          }
-          else {
-            const representative = groupEntries[0];
-            const kind = valueType(representative.value);
-            const summarizedValue = Array.isArray(representative.value)
-              || (representative.value && "object" === typeof representative.value
-                && !("type" in representative.value && "value" in representative.value))
-              || (representative.value && "object" === typeof representative.value
-                && "text/html" === representative.value.type && /<table\b/i.test(String(representative.value.value)));
-            variant.dataset.kind = kind;
-            variant.append(makeCompactValueElement(name, representative.value));
-            if(summarizedValue) {
-              variant.classList.add("has-detail");
-              variant.tabIndex = 0;
-              variant.title += " · open " + name + " in a detail viewport";
-              const openDetail = () => showCellDetail(representative.slot, name, representative.value);
-              variant.addEventListener("click", event => {
-                if(!event.target.closest("a,button")) openDetail();
-              });
-              variant.addEventListener("keydown", event => {
-                if("Enter" === event.key || " " === event.key) {
-                  event.preventDefault();
-                  openDetail();
-                }
-              });
-            }
-            searchValues.push(state, kind, valueText(representative.value));
-          }
-          valuesCell.append(variant);
-        });
-
-        row.dataset.state = ["removed", "added", "different", "missing"].find(state => rowStates.includes(state)) || "equal";
-        row.dataset.search = searchValues.join(" ").toLocaleLowerCase();
-        row.append(nameCell, valuesCell);
-        sectionByGroup.get(group.key).querySelector(".difference-grid").append(row);
-        return row;
-      }).filter(Boolean);
-      renderedSections.forEach(section => {
-        section.hidden = !section.querySelector(".difference-field");
-      });
-      const comparisonTitle = "Project comparison (" + differenceCount + " content differences)";
-      const comparisonViewport = document.querySelector('[data-window-id="fields"]');
-      if(comparisonViewport) {
-        comparisonViewport.dataset.windowTitle = comparisonTitle;
-        comparisonViewport.querySelector(".window-title").textContent = comparisonTitle;
-        const comparisonButton = viewportButtons.querySelector('[data-taskbar-window="fields"]');
-        comparisonButton.textContent = comparisonTitle;
-        comparisonButton.title = comparisonTitle;
+    refreshCatalog();
+    globalThis.palonoirIndexLoadPromise = loadIndexTree(defaultIndexPage).then(loaded => {
+      if(loaded) runFilter();
+      globalThis.palonoirIndexError = "";
+      return { pages: indexPages.size, items: catalogItems.length };
+    }).catch(error => {
+      indexReady = false;
+      globalThis.palonoirIndexError = error.message;
+      clearResults("Generate the recursive LLC content index for this project folder.", catalogItems.length + " work items · index unavailable");
+      return { pages: 0, items: catalogItems.length, error: error.message };
+    });
+    renderComparison = runFilter;
+    globalThis.palonoirComparison = {
+      get projectCatalog() { return projectCatalog; },
+      get catalogItems() { return catalogItems; },
+      get matches() { return matches; },
+      get matchGroups() { return matchGroups; },
+      get activeField() { return activeField; },
+      get currentIndex() { return currentIndex; },
+      get indexReady() { return indexReady; },
+      get indexPages() { return indexPages; },
+      folderInput,
+      refreshCatalog,
+      setFilter(field) {
+        fieldSearch.value = field;
+        runFilter();
+      },
+      openMatches() {
+        const inspector = board.querySelector(".match-inspector");
+        if(!inspector) return false;
+        inspector.open = true;
+        if(currentIndex < 0) currentIndex = 0;
+        renderCurrent();
+        return true;
+      },
+      next() {
+        if(currentIndex >= 0 && currentIndex < matchGroups.length - 1) {
+          ++currentIndex;
+          renderCurrent();
+          return true;
+        }
+        return false;
+      },
+      previous() {
+        if(currentIndex > 0) {
+          --currentIndex;
+          renderCurrent();
+          return true;
+        }
+        return false;
       }
-      updateFilter();
     };
-
-    search.addEventListener("input", updateFilter);
-    boardScroll.append(board);
-    content.append(toolbar, loaders, boardScroll);
-    globalThis.palonoirComparison = { setProject, projectCatalog, projectSelects, itemSelects, folderInput };
-    renderComparison();
     return content;
   };
 
@@ -658,7 +782,7 @@
 
   const makeGenerator = () => {
     const content = element("section", "generator-panel");
-    const introduction = element("p", "generator-intro", "Generate reusable Palo Noir-shaped JSON variations from the known field model. Project base dates are jittered per item so older and newer ranges overlap.");
+    const introduction = element("p", "generator-intro", "Generate corresponding project graphs. Every project receives the same function-based API, requirement, implementation and verification titles with project-specific IDs and controlled content divergence.");
     const projectSection = element("section", "generator-section");
     const projectHeading = element("h2", "", "Projects");
     const projectRows = element("div", "generator-projects");
@@ -704,7 +828,7 @@
     typeOptions.forEach((option, index) => {
       const choice = element("option", "", option.value);
       choice.value = option.value;
-      choice.selected = index < 3;
+      choice.selected = true;
       typeSelect.append(choice);
     });
     typeLabel.append(element("strong", "", "Item types"), typeSelect);
@@ -713,9 +837,9 @@
     const countInput = element("input");
     countInput.type = "number";
     countInput.min = "1";
-    countInput.max = "20";
-    countInput.value = "3";
-    countLabel.append(element("strong", "", "Items per project"), countInput);
+    countInput.max = "4";
+    countInput.value = "1";
+    countLabel.append(element("strong", "", "Function chains per project"), countInput);
 
     const variationLabel = element("label", "generator-control");
     const variationInput = element("input");
@@ -730,8 +854,8 @@
     const seedLabel = element("label", "generator-control generator-seed");
     const seedInput = element("textarea");
     seedInput.rows = 4;
-    seedInput.value = "The generic example record describes a reusable comparison value.";
-    seedLabel.append(element("strong", "", "Example text seed"), seedInput);
+    seedInput.value = "readSignalSample";
+    seedLabel.append(element("strong", "", "Function name"), seedInput);
     settings.append(typeLabel, countLabel, variationLabel, seedLabel);
 
     const actions = element("div", "generator-actions");
@@ -766,26 +890,18 @@
         template: model,
         projects,
         types,
-        itemsPerProject: Number(countInput.value),
+        chainsPerProject: Number(countInput.value),
         variation: Number(variationInput.value),
-        seedText: seedInput.value.trim() || "Generated Palo Noir work item."
+        seedText: seedInput.value.trim() || "readSignalSample"
       });
       results.replaceChildren();
       generated.forEach(entry => {
         const generatedItem = entry.document.item.data;
         const card = element("article", "generator-result");
         card.dataset.projectIndex = String(entry.projectIndex);
-        const heading = element("h3", "", generatedItem.attributes.id + " · " + generatedItem.attributes.type);
-        const metadata = element("p", "", generatedItem.relationships.project.data.id + " · updated " + generatedItem.attributes.updated);
+        const heading = element("h3", "", generatedItem.attributes.title);
+        const metadata = element("p", "", generatedItem.attributes.id + " · " + generatedItem.attributes.type + " · " + generatedItem.relationships.project.data.id);
         const buttons = element("div", "generator-result-actions");
-        projectSlots.forEach((slot, slotIndex) => {
-          const load = element("button", "", "Load → " + (slotIndex + 1));
-          load.type = "button";
-          load.dataset.loadSlot = String(slotIndex);
-          load.title = "Load into " + slot.label;
-          load.addEventListener("click", () => globalThis.palonoirComparison.setProject(slotIndex, entry.document, generatedItem.attributes.id));
-          buttons.append(load);
-        });
         const download = element("button", "", "Download JSON");
         download.type = "button";
         download.addEventListener("click", () => downloadDocument(entry.document));
@@ -794,7 +910,7 @@
         results.append(card);
       });
       globalThis.palonoirGeneratedItems = generated;
-      status.textContent = generated.length + " items generated across " + projects.length + " projects";
+      status.textContent = generated.length + " linked items generated across " + projects.length + " corresponding project graphs";
     });
 
     content.append(introduction, projectSection, settings, actions, results);
@@ -973,18 +1089,13 @@
     return viewport;
   };
 
-  addViewport("overview", "Work item", makeOverview());
-  addViewport("relationships", "Relationships (" + relationships.length + ")", makeRelationships(), innerWidth <= 760);
-  const comparisonViewport = addViewport("fields", "Project comparison", makeFields());
+  addViewport("overview", "Work item", makeOverview(), true);
+  addViewport("relationships", "Relationships (" + relationships.length + ")", makeRelationships(), true);
+  addViewport("fields", "Work-item field filter", makeFields());
   renderComparison();
-  if(innerWidth > 760)
-    setViewportMaximized(comparisonViewport, true);
   addViewport("types", "Type options (" + typeOptions.length + ")", makeTypeOptions(), true);
   addViewport("json", "Raw JSON", makeJSON(), true);
   addViewport("generator", "JSON generator", makeGenerator(), true);
-  detailContent.append(element("p", "model-empty", "Select any populated comparison cell to inspect it here."));
-  detailViewport = addViewport("detail", "Cell details", detailContent, true);
-
   document.body.append(taskbar);
   ["pointerup", "pointercancel", "blur"].forEach(type => window.addEventListener(type, () => document.body.classList.remove("viewport-pointer-down"), true));
   window.addEventListener("pointermove", event => {
