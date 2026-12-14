@@ -1,9 +1,17 @@
-# Generic demo corpus
+# Linked project-graph demo corpus
 
 This folder is a ready-to-load local corpus for Palo Noir.
 
 - `Project_A`, `Project_B`, and `Project_C` are neutral example directories.
-- Each directory contains twelve independent work-item JSON documents.
-- Fields intentionally include equal, different, missing, structured, numeric, Boolean, URL, and mixed-runtime-type values.
+- Each directory contains fifteen corresponding work-item JSON documents.
+- Matching logical items share titles across projects but use different IDs.
+- Titles are function-based (`readSignalSample_HLR_1`,
+  `readSignalSample_LLTC_1`, `readSignalSample_Checklist`); the declaration is
+  stored separately in `fld_prototype`.
+- The graph runs from API through HLR and LLR requirements to source,
+  test-case and HLTP/LLTP implementation, with result, checklist, problem and
+  hazard records attached through the exported relationship format.
+- Selected fields and dates intentionally diverge while the graph shape stays
+  comparable.
 
 Choose this folder with **Open projects folder** to exercise directory loading without setup.
