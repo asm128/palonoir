@@ -213,16 +213,14 @@
     const board = element("div", "comparison-board match-board");
     const relationshipRoles = ["refines", "verifies", "implements", "derived_from", "contains", "corrects"];
     let catalogItems = [];
-    let indexPages = new Map();
-    let catalogByPath = new Map();
-    let indexLoadGeneration = 0;
-    let indexReady = false;
+    let contentIndex = { names: [], indices: [] };
     let matches = [];
     let matchGroups = [];
     let activeField = "";
     let currentIndex = -1;
     let currentPinned = false;
     let matchStage = null;
+    let renderedMatchSignature = "";
 
     fieldSearch.type = "search";
     fieldSearch.placeholder = "Search all work-item content";
@@ -256,83 +254,14 @@
       .replaceAll("º", "o")
       .replaceAll("ª", "a");
     const resolve = (names, postings, words) => {
-      const hits = new Set();
+      const wordHits = words.map(() => new Set());
       (names || []).forEach((name, wordIndex) => {
-        if(words.some(word => name.includes(word)))
-          (postings[wordIndex] || []).forEach(fieldIndex => hits.add(fieldIndex));
-      });
-      return hits;
-    };
-
-    const joinedPath = (left, right) => [left, right].filter(Boolean).join("/");
-    const normalizedPath = value => String(value || "").replace(/\\/g, "/").replace(/^\/+|\/+$/g, "").toLocaleLowerCase();
-    const indexPageFolders = page => new Set([page?.name, page?.content]
-      .flatMap(index => Array.isArray(index?.folders) ? index.folders : [])
-      .filter(Boolean));
-
-    const readIndexFrame = source => new Promise((resolvePage, rejectPage) => {
-      const frame = document.createElement("iframe");
-      frame.hidden = true;
-      document.body.append(frame);
-      const finish = (error, page) => {
-        clearTimeout(timeout);
-        removeEventListener("message", receive);
-        frame.remove();
-        if(error) rejectPage(error);
-        else resolvePage(page);
-      };
-      const receive = event => {
-        const page = event.data;
-        if(event.source !== frame.contentWindow
-          || "llc-drive-index-page" !== page?.type
-          || 6 !== page?.schema_version
-          || "llc_index" !== page?.index_engine) return;
-        finish(null, page);
-      };
-      const timeout = setTimeout(() => finish(new Error("LLC index page did not answer.")), 5000);
-      addEventListener("message", receive);
-      frame.addEventListener("error", () => finish(new Error("LLC index page could not be loaded.")), { once: true });
-      if(source.html !== undefined) frame.srcdoc = source.html;
-      else frame.src = source.url;
-    });
-
-    const loadIndexTree = async readPage => {
-      const generation = ++indexLoadGeneration;
-      const pages = new Map();
-      const visit = async path => {
-        const source = await readPage(path);
-        if(!source) throw new Error("Missing " + joinedPath(path, "llc_index.html"));
-        const page = await readIndexFrame(source);
-        pages.set(path, page);
-        await [...indexPageFolders(page)].reduce(
-          (previous, folder) => previous.then(() => visit(joinedPath(path, folder))),
-          Promise.resolve()
-        );
-      };
-      indexReady = false;
-      await visit("");
-      if(generation !== indexLoadGeneration) return false;
-      indexPages = pages;
-      indexReady = true;
-      return true;
-    };
-
-    const defaultIndexPage = path => Promise.resolve({
-      url: new URL("./examples/" + joinedPath(path, "llc_index.html"), location.href).href
-    });
-
-    const indexedItemPaths = words => {
-      const paths = new Set();
-      indexPages.forEach((page, pagePath) => {
-        const contentIndex = page?.content;
-        if(!contentIndex) return;
-        resolve(contentIndex.names, contentIndex.indices, words).forEach(itemIndex => {
-          if(itemIndex >= contentIndex.files.length) return;
-          const file = contentIndex.files[itemIndex];
-          if(/\.json$/i.test(file)) paths.add(normalizedPath(joinedPath(pagePath, file)));
+        words.forEach((word, inputIndex) => {
+          if(name.includes(word))
+            (postings[wordIndex] || []).forEach(itemIndex => wordHits[inputIndex].add(itemIndex));
         });
       });
-      return paths;
+      return wordHits.reduce((hits, matches) => new Set([...hits].filter(itemIndex => matches.has(itemIndex))));
     };
 
     const linkedWorkItemFields = record => {
@@ -391,6 +320,7 @@
       currentIndex = -1;
       currentPinned = false;
       matchStage = null;
+      renderedMatchSignature = "";
       board.replaceChildren();
       boardScroll.scrollTop = 0;
       if(message) board.append(element("p", "match-message", message));
@@ -407,10 +337,38 @@
           return { project, projectIndex, entry, itemIndex, document, item: loadedItem };
         }).filter(Boolean)
       );
-      catalogByPath = new Map(catalogItems.map(record => [
-        normalizedPath(joinedPath(record.project.name, record.entry.file)),
-        record
-      ]));
+      const postings = new Map();
+      const structuralMatches = new Map();
+      catalogItems.forEach((record, recordIndex) => {
+        record.catalogIndex = recordIndex;
+        record.title = String(record.item.attributes.title || record.entry.file || record.item.attributes.id || "Unnamed item");
+        record.type = String(record.item.attributes.type || "work item");
+        record.topology = topologyText(linkedWorkItemFields(record));
+        record.structure = record.topology ? clean(record.type + "\n" + record.topology) : "";
+        if(record.structure) {
+          const records = structuralMatches.get(record.structure) || [];
+          records.push(record);
+          structuralMatches.set(record.structure, records);
+        }
+        const fieldNames = Object.keys(record.item.attributes).map(fieldLabel).join(" ");
+        const searchable = clean(fieldNames + " " + JSON.stringify(record.document));
+        const words = new Set((searchable.match(/[\p{L}\p{N}_]+/gu) || []).filter(word => !ignored.has(word)));
+        words.forEach(word => {
+          const indices = postings.get(word) || [];
+          indices.push(recordIndex);
+          postings.set(word, indices);
+        });
+      });
+      catalogItems.forEach(record => {
+        const structuralPeers = structuralMatches.get(record.structure) || [];
+        const hasOnePerProject = structuralPeers.length > 1
+          && structuralPeers.length === new Set(structuralPeers.map(peer => peer.projectIndex)).size;
+        record.groupKey = hasOnePerProject
+          ? "graph\n" + record.structure
+          : "title\n" + clean(record.type + "\n" + record.title);
+      });
+      contentIndex = { names: [...postings.keys()], indices: [...postings.values()] };
+      renderedMatchSignature = "";
       fieldSearch.value = "";
       runFilter();
       updateSubtitle();
@@ -433,7 +391,7 @@
       return comparisonSignature(value);
     };
 
-    const topologyText = record => [...record.fields.entries()]
+    const topologyText = fields => [...fields.entries()]
       .filter(([name]) => name.startsWith("relationshipRole."))
       .flatMap(([name, values]) => values.map(value => fieldLabel(name) + " → " + (value.title || value.id)))
       .join(" · ");
@@ -487,31 +445,41 @@
       return details;
     };
 
-    const makeMatchGroup = group => {
-      const records = group.records;
+    const materializeMatchGroup = (details, group, subtitle) => {
+      if(details.dataset.materialized) return;
+      const records = group.records.map(record => ({ ...record, fields: comparisonFields(record) }));
       const differences = differingFields(records);
+      subtitle.textContent = group.type + " · " + differences.length + " content difference" + (1 === differences.length ? "" : "s");
+      const body = element("div", "match-group-body");
+      const topology = group.records[0].topology;
+      if(topology) body.append(element("p", "match-group-topology", topology));
+      if(differences.length) differences.forEach(name => body.append(makeDifferenceField(records, name)));
+      else body.append(element("p", "match-message", "No content differences between these corresponding items."));
+      details.append(body);
+      details.dataset.materialized = "true";
+    };
+
+    const makeMatchGroup = group => {
       const details = element("details", "match-group");
       const summary = element("summary", "match-group-summary");
       const identity = element("span", "match-group-identity");
+      const subtitle = element("span", "", group.type);
       const projects = element("span", "match-group-projects");
       identity.append(
         element("strong", "", group.title),
-        element("span", "", group.type + " · " + differences.length + " content difference" + (1 === differences.length ? "" : "s"))
+        subtitle
       );
-      records.forEach(record => {
+      group.records.forEach(record => {
         const id = String(record.item.attributes.id || record.item.id || record.entry.file);
         const project = element("span", "match-group-project", record.project.name + " · " + id);
         project.style.setProperty("--project-color", projectColor(record.projectIndex));
         projects.append(project);
       });
       summary.append(identity, projects);
-
-      const body = element("div", "match-group-body");
-      const topology = topologyText(records[0]);
-      if(topology) body.append(element("p", "match-group-topology", topology));
-      if(differences.length) differences.forEach(name => body.append(makeDifferenceField(records, name)));
-      else body.append(element("p", "match-message", "No content differences between these corresponding items."));
-      details.append(summary, body);
+      details.append(summary);
+      details.addEventListener("toggle", () => {
+        if(details.open) materializeMatchGroup(details, group, subtitle);
+      });
       return details;
     };
 
@@ -527,79 +495,50 @@
       const target = matchStage.querySelectorAll(".match-group")[currentIndex];
       if(!target) return;
       target.open = true;
+      materializeMatchGroup(target, matchGroups[currentIndex], target.querySelector(".match-group-identity span"));
       currentPinned = true;
     };
 
     const runFilter = () => {
       const query = fieldSearch.value.trim();
+      const rawWords = clean(query).split(/\s+/).filter(Boolean);
+      const words = rawWords.filter(word => !ignored.has(word));
+      if(!words.length) words.push(...rawWords);
+      const sourceRecords = query
+        ? [...resolve(contentIndex.names, contentIndex.indices, words)].map(recordIndex => catalogItems[recordIndex])
+        : [...catalogItems];
+      activeField = query;
+      matches = sourceRecords.sort((left, right) => left.project.name.localeCompare(right.project.name)
+        || String(left.item.attributes.id || left.item.id || "").localeCompare(String(right.item.attributes.id || right.item.id || "")));
+
+      if(!matches.length) {
+        clearResults("No work item contains that text.", "0 matches");
+        return;
+      }
+
+      const groupedMatches = new Map();
+      matches.forEach(match => {
+        const group = groupedMatches.get(match.groupKey) || { title: match.title, type: match.type, records: [] };
+        group.records.push(match);
+        groupedMatches.set(match.groupKey, group);
+      });
+      const nextMatchGroups = [...groupedMatches.values()].sort((left, right) => left.title.localeCompare(right.title));
+      const projectCount = new Set(matches.map(match => match.projectIndex)).size;
+      const matchSignature = matches.map(match => match.catalogIndex).join(",");
+      if(matchStage && matchSignature === renderedMatchSignature) {
+        const summaryState = board.querySelector(".match-summary-identity span");
+        if(summaryState) summaryState.textContent = matches.length + " work items" + (query ? " · “" + query + "”" : "") + " · " + projectCount + " projects";
+        count.textContent = matchGroups.length + " titles · " + matches.length + " items";
+        setComparisonTitle((query || "All work items") + " · " + matchGroups.length + " corresponding titles");
+        return;
+      }
+      matchGroups = nextMatchGroups;
+      renderedMatchSignature = matchSignature;
       board.replaceChildren();
       boardScroll.scrollTop = 0;
       matchStage = null;
       currentIndex = -1;
       currentPinned = false;
-      if(query && !indexReady) {
-        clearResults("The generated LLC index is not ready.", catalogItems.length + " work items · index unavailable");
-        return;
-      }
-
-      const rawWords = clean(query).split(/\s+/).filter(Boolean);
-      const words = rawWords.filter(word => !ignored.has(word));
-      if(!words.length) words.push(...rawWords);
-      const sourceRecords = query
-        ? [...indexedItemPaths(words)].map(path => catalogByPath.get(path)).filter(Boolean)
-        : catalogItems;
-      activeField = query;
-      matches = sourceRecords.flatMap(record => {
-        const fields = comparisonFields(record);
-        const matchedFields = query
-          ? [...fields.entries()]
-            .filter(([name, value]) => {
-              const text = clean(name + " " + fieldLabel(name) + " " + valueText(value));
-              return words.every(word => text.includes(word));
-            })
-            .map(([name]) => name)
-          : [];
-        if(query && !matchedFields.length) return [];
-        const primaryField = matchedFields[0]
-          || (fields.has("title") ? "title" : fields.keys().next().value);
-        return [{
-          ...record,
-          fields,
-          matchedFields,
-          primaryField
-        }];
-      }).sort((left, right) => left.project.name.localeCompare(right.project.name)
-        || String(left.item.attributes.id || left.item.id || "").localeCompare(String(right.item.attributes.id || right.item.id || "")));
-
-      if(!matches.length) {
-        clearResults("No indexed work item contains that text.", "0 matches");
-        return;
-      }
-
-      const structuralMatches = new Map();
-      matches.filter(match => topologyText(match)).forEach(match => {
-        const type = String(match.item.attributes.type || "work item");
-        const key = clean(type + "\n" + topologyText(match));
-        const records = structuralMatches.get(key) || [];
-        records.push(match);
-        structuralMatches.set(key, records);
-      });
-      const groupedMatches = new Map();
-      matches.forEach(match => {
-        const title = String(match.item.attributes.title || match.entry.file || match.item.attributes.id || "Unnamed item");
-        const type = String(match.item.attributes.type || "work item");
-        const structure = clean(type + "\n" + topologyText(match));
-        const structuralPeers = structuralMatches.get(structure) || [];
-        const hasOnePerProject = structuralPeers.length > 1
-          && structuralPeers.length === new Set(structuralPeers.map(record => record.projectIndex)).size;
-        const key = hasOnePerProject ? "graph\n" + structure : "title\n" + clean(type + "\n" + title);
-        const group = groupedMatches.get(key) || { title, type, records: [] };
-        group.records.push(match);
-        groupedMatches.set(key, group);
-      });
-      matchGroups = [...groupedMatches.values()].sort((left, right) => left.title.localeCompare(right.title));
-
-      const projectCount = new Set(matches.map(match => match.projectIndex)).size;
       const inspector = element("details", "match-inspector");
       const inspectorSummary = element("summary", "match-inspector-summary");
       const summaryIdentity = element("span", "match-summary-identity");
@@ -637,25 +576,18 @@
       folderAction.textContent = "Reading folder…";
       const selectedFiles = [...event.target.files];
       const files = selectedFiles.filter(file => /\.json$/i.test(file.name));
-      const indexFiles = new Map(selectedFiles
-        .filter(file => /^llc_index\.html$/i.test(file.name))
-        .map(file => {
-          const parts = (file.webkitRelativePath || file.name).split(/[\\/]/).filter(Boolean);
-          return [normalizedPath(parts.slice(1).join("/")), file];
-        }));
-      const indexPromise = loadIndexTree(async path => {
-        const file = indexFiles.get(normalizedPath(joinedPath(path, "llc_index.html")));
-        return file ? { html: await file.text() } : null;
-      });
-      const documentsPromise = Promise.all(files.map(file => {
+      const documentsPromise = files.reduce((previous, file) => previous.then(async entries => {
         const relativePath = file.webkitRelativePath || file.name;
         const pathParts = relativePath.split(/[\\/]/).filter(Boolean);
-        if(pathParts.length < 3) return null;
-        const projectName = pathParts[pathParts.length - 2];
-        return file.text()
-          .then(text => ({ projectName, file: pathParts[pathParts.length - 1], document: JSON.parse(text) }));
-      }));
-      globalThis.palonoirFolderLoadPromise = Promise.all([documentsPromise, indexPromise]).then(([entries]) => {
+        if(pathParts.length < 3) return entries;
+        entries.push({
+          projectName: pathParts[pathParts.length - 2],
+          file: pathParts[pathParts.length - 1],
+          document: JSON.parse(await file.text())
+        });
+        return entries;
+      }), Promise.resolve([]));
+      globalThis.palonoirFolderLoadPromise = documentsPromise.then(entries => {
         const documents = entries.filter(Boolean);
         const grouped = documents.reduce((projects, entry) => {
           const items = projects.get(entry.projectName) || [];
@@ -682,16 +614,6 @@
     });
 
     refreshCatalog();
-    globalThis.palonoirIndexLoadPromise = loadIndexTree(defaultIndexPage).then(loaded => {
-      if(loaded) runFilter();
-      globalThis.palonoirIndexError = "";
-      return { pages: indexPages.size, items: catalogItems.length };
-    }).catch(error => {
-      indexReady = false;
-      globalThis.palonoirIndexError = error.message;
-      clearResults("Generate the recursive LLC content index for this project folder.", catalogItems.length + " work items · index unavailable");
-      return { pages: 0, items: catalogItems.length, error: error.message };
-    });
     renderComparison = runFilter;
     globalThis.palonoirComparison = {
       get projectCatalog() { return projectCatalog; },
@@ -700,8 +622,6 @@
       get matchGroups() { return matchGroups; },
       get activeField() { return activeField; },
       get currentIndex() { return currentIndex; },
-      get indexReady() { return indexReady; },
-      get indexPages() { return indexPages; },
       folderInput,
       refreshCatalog,
       setFilter(field) {
