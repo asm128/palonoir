@@ -197,7 +197,7 @@ globalThis.palonoirItemGenerator = (() => {
     return nodes.map((node, nodeIndex) => {
       const id = ids.get(node.key);
       const title = variation >= 20 && node.titles ? node.titles[projectIndex % node.titles.length] : node.title;
-      const created = shiftDate(project.baseDate, -120 + chainIndex * 7 + nodeIndex * 2 + projectIndex);
+      const created = shiftDate(project.baseDate, -120 + chainIndex * 3 + nodeIndex * 2 + projectIndex);
       const updated = shiftDate(project.baseDate, chainIndex * 3 + nodeIndex + (1 === projectIndex ? 4 : 2 === projectIndex ? 2 : 0));
       const statusByProject = ["reviewed", "in_review", "approved"];
       const links = node.links.filter(([, target]) => selectedKeys.has(target)).map(([role, target]) => ({
