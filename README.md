@@ -1,30 +1,23 @@
 # Palo Noir work-item desktop
 
-Generate the existing LLC recursive content index over the parent that contains
-the exported project folders:
+Copy the site folder to the target computer, open `index.html`, choose
+**Open project folder**, and select the parent that contains the exported
+project folders. The page reads every project `.json` below it. It does not
+upload the files, start a server, make network requests, require `idx.exe`, or
+require generated index files.
 
-```text
-idx.exe --recursive -- D:\path\to\work-item-projects
-idx.exe --recursive --content --force -- D:\path\to\work-item-projects
-```
-
-Then open `index.html`, choose **Open project folder**, and select that parent.
-The page reads every project `.json` and the generated `llc_index.html` pages
-below it. It does not upload the files, start a server, make network requests,
-or rebuild a second browser-side search index.
-
-Loading a folder only builds the catalog and connects it to the generated LLC
-index. It does not select a project, choose an item, or display item data. Start
+Loading a folder builds its in-memory search lookup once. It does not select a
+project, choose an item, or display item data. Start
 typing any work-item content in **Search all work-item content**. Results update
 on every keystroke; there is no submit button. Search covers field names and
-values from every indexed JSON, not a fixed schema or a field-name-only list.
+values from every loaded JSON, not a fixed schema or a field-name-only list.
 Common English and Spanish articles are ignored when useful.
 
-Search results remain a closed aggregate containing the match and participating
-project counts. Opening it groups corresponding items by type and title, so a
-logical item appears once even when every project uses a different ID. Opening
-that title shows only its differing content fields; equal values are not
-repeated, and each distinct value identifies the projects that own it.
+The result list is open by default and contains cheap corresponding-item title
+rows. A logical item appears once even when every project uses a different ID.
+Opening one title constructs only that comparison and shows only its differing
+content fields; equal values are not repeated, and each distinct value
+identifies the projects that own it.
 
 HTML tables stored in item values are treated as data rather than trusted
 presentation. Palo Noir extracts their rows, cells and spans, then rebuilds
@@ -33,9 +26,8 @@ disclosure width, keeps cells on one line when possible and contains horizontal
 overflow inside that field when the content genuinely cannot fit.
 
 For an immediate trial, select the included `demo-projects` folder. It contains
-three fictional projects, 4,500 linked work-item JSON files, and their generated
-recursive LLC index pages. The same catalog is already loaded when the page
-opens.
+three fictional projects and 4,500 linked work-item JSON files. The same catalog
+is already loaded when the page opens.
 
 The demo is three diverging copies of 100 logical product graphs. Corresponding
 items normally keep the same title while their IDs, dates and selected field
@@ -59,19 +51,12 @@ The expected input shape is:
 
 ```text
 palonoir-projects/
-  llc_index.html
   AnyProjectName/
-    llc_index.html
     ANY_ID-11.json
     ANY_ID-12.json
   AnotherProject/
-    llc_index.html
     OTHER_ID-4.json
 ```
-
-The generator creates the root and per-project `llc_index.html` files. Palo
-Noir consumes their existing `llc-drive-index-page` message contract and maps
-the returned JSON paths to the loaded work items.
 
 Only the work-item envelope `item.data.attributes` is required. Attribute
 names are not validated against a schema,
