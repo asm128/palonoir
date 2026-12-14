@@ -412,7 +412,7 @@
         record
       ]));
       fieldSearch.value = "";
-      clearResults();
+      runFilter();
       updateSubtitle();
     };
 
@@ -537,12 +537,7 @@
       matchStage = null;
       currentIndex = -1;
       currentPinned = false;
-      if(!query) {
-        clearResults();
-        return;
-      }
-
-      if(!indexReady) {
+      if(query && !indexReady) {
         clearResults("The generated LLC index is not ready.", catalogItems.length + " work items · index unavailable");
         return;
       }
@@ -550,19 +545,21 @@
       const rawWords = clean(query).split(/\s+/).filter(Boolean);
       const words = rawWords.filter(word => !ignored.has(word));
       if(!words.length) words.push(...rawWords);
-      const matchingPaths = indexedItemPaths(words);
+      const sourceRecords = query
+        ? [...indexedItemPaths(words)].map(path => catalogByPath.get(path)).filter(Boolean)
+        : catalogItems;
       activeField = query;
-      matches = [...matchingPaths].flatMap(path => {
-        const record = catalogByPath.get(path);
-        if(!record) return [];
+      matches = sourceRecords.flatMap(record => {
         const fields = comparisonFields(record);
-        const matchedFields = [...fields.entries()]
-          .filter(([name, value]) => {
-            const text = clean(name + " " + fieldLabel(name) + " " + valueText(value));
-            return words.every(word => text.includes(word));
-          })
-          .map(([name]) => name);
-        if(!matchedFields.length) return [];
+        const matchedFields = query
+          ? [...fields.entries()]
+            .filter(([name, value]) => {
+              const text = clean(name + " " + fieldLabel(name) + " " + valueText(value));
+              return words.every(word => text.includes(word));
+            })
+            .map(([name]) => name)
+          : [];
+        if(query && !matchedFields.length) return [];
         const primaryField = matchedFields[0]
           || (fields.has("title") ? "title" : fields.keys().next().value);
         return [{
@@ -609,7 +606,7 @@
       const summaryHint = element("span", "match-summary-hint", "Open a corresponding title to compare");
       summaryIdentity.append(
         element("strong", "", matchGroups.length + " corresponding title" + (1 === matchGroups.length ? "" : "s")),
-        element("span", "", matches.length + " work items · \u201c" + query + "\u201d · " + projectCount + " projects")
+        element("span", "", matches.length + " work items" + (query ? " · \u201c" + query + "\u201d" : "") + " · " + projectCount + " projects")
       );
       inspectorSummary.append(summaryIdentity, summaryHint);
       matchStage = element("div", "match-stage");
@@ -626,9 +623,11 @@
           matchStage.replaceChildren();
         }
       });
+      inspector.open = true;
+      renderGroups();
       board.append(inspector);
       count.textContent = matchGroups.length + " titles · " + matches.length + " items";
-      setComparisonTitle(query + " · " + matchGroups.length + " corresponding titles");
+      setComparisonTitle((query || "All work items") + " · " + matchGroups.length + " corresponding titles");
     };
 
     fieldSearch.addEventListener("input", runFilter);
@@ -684,7 +683,7 @@
 
     refreshCatalog();
     globalThis.palonoirIndexLoadPromise = loadIndexTree(defaultIndexPage).then(loaded => {
-      if(loaded) clearResults();
+      if(loaded) runFilter();
       globalThis.palonoirIndexError = "";
       return { pages: indexPages.size, items: catalogItems.length };
     }).catch(error => {
