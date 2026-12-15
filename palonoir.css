@@ -569,6 +569,13 @@
 .difference-owners { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-bottom: 3px; }
 .difference-owner { color: var(--project-color); font: 600 12px/1.3 Consolas,monospace; }
 .difference-value-content { color: #f2f8f5; font: 15px/1.42 "Segoe UI",sans-serif; overflow-wrap: anywhere; }
+.text-difference {
+  padding: 0 2px;
+  border-radius: 2px;
+  color: inherit;
+  background: color-mix(in srgb,var(--difference-color) 34%,transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb,var(--difference-color) 72%,transparent);
+}
 .difference-value-content .document-tables,
 .difference-value-content .document-table,
 .difference-value-content .html-value-frame { width: 100%; max-width: 100%; }
@@ -609,6 +616,14 @@
 .comparison-project-state.is-absent span { color: #ff9d98; }
 .comparison-project-state.is-absent span { font-style: italic; }
 .comparison-detail-body { display: grid; gap: 3px; min-width: 0; padding: 8px; }
+.comparison-field-group { display: grid; min-width: 0; gap: 3px; }
+.comparison-field-group + .comparison-field-group { margin-top: 8px; }
+.comparison-field-group-title {
+  margin: 0;
+  padding: 4px 8px 2px;
+  color: #bdd5ca;
+  font: 600 12px/1.35 Consolas,monospace;
+}
 @container (max-width: 620px) {
   .match-group-summary { grid-template-columns: minmax(0,1fr); gap: 3px; }
   .match-group-projects { justify-content: flex-start; padding-left: 12px; }

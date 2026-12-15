@@ -192,7 +192,7 @@ globalThis.palonoirItemGenerator = (() => {
 
   const makeProjectChain = (project, projectIndex, chainIndex, types, variation, seedText) => {
     const nodes = graph(generatedSubject(seedText, chainIndex)).filter(node => types.includes(node.type));
-    const ids = new Map(nodes.map((node, nodeIndex) => [node.key, project.prefix + "-" + (101 + chainIndex * 100 + nodeIndex)]));
+    const ids = new Map(nodes.map((node, nodeIndex) => [node.key, project.prefix + "-" + (101 + projectIndex * 3709 + chainIndex * (100 + projectIndex * 17) + nodeIndex)]));
     const selectedKeys = new Set(nodes.map(node => node.key));
     return nodes.map((node, nodeIndex) => {
       const id = ids.get(node.key);
