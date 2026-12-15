@@ -40,8 +40,9 @@ an HLTP and LLTP implementing those test cases, plus a result, checklist,
 problem report and hazard. Their links exercise all supported relationship
 roles using the exported five-part linked-work-item identifier.
 
-The fixture titles follow the exported function convention rather than prose:
-`readSignalSample_API_1`, `readSignalSample_HLR_1`,
+The fixture titles follow the exported function convention rather than prose.
+API items use the bare composed function name; related artifacts append their
+role and ordinal. For example: `readSignalSample`, `readSignalSample_HLR_1`,
 `readSignalSample_LLR_1`, `readSignalSample_LLTC_1`,
 `readSignalSample_HLTP_1`, `readSignalSample_LLTP_1`,
 `readSignalSample_TR_1` and `readSignalSample_Checklist`. The API stores the

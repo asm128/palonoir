@@ -801,7 +801,7 @@
 
   const makeGenerator = () => {
     const content = element("section", "generator-panel");
-    const introduction = element("p", "generator-intro", "Generate corresponding project graphs. Every project receives the same function-based API, requirement, implementation and verification titles with project-specific IDs and controlled content divergence.");
+    const introduction = element("p", "generator-intro", "Generate corresponding project graphs with composed function names. Every project receives the same API, requirement, implementation and verification titles with project-specific IDs and controlled content divergence.");
     const projectSection = element("section", "generator-section");
     const projectHeading = element("h2", "", "Projects");
     const projectRows = element("div", "generator-projects");
@@ -874,7 +874,7 @@
     const seedInput = element("textarea");
     seedInput.rows = 4;
     seedInput.value = "readSignalSample";
-    seedLabel.append(element("strong", "", "Function name"), seedInput);
+    seedLabel.append(element("strong", "", "First API name"), seedInput);
     settings.append(typeLabel, countLabel, variationLabel, seedLabel);
 
     const actions = element("div", "generator-actions");
