@@ -512,7 +512,7 @@
       projectCatalog.forEach((projectEntry, projectIndex) => {
         const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
         const id = record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent";
-        const project = element("span", "match-group-project" + (record ? "" : " is-missing"), projectEntry.name + " · " + id);
+        const project = element("span", "match-group-project" + (record ? "" : " is-missing"), record ? id : projectEntry.name + " · " + id);
         project.style.setProperty("--project-color", projectColor(projectIndex));
         projects.append(project);
       });
