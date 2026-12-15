@@ -24,6 +24,11 @@
   const projectColors = ["#78edac", "#4aa3ff", "#c58cff", "#ffd447", "#ff6961", "#29d4c7"];
   const projectColor = index => projectColors[index % projectColors.length];
   let renderComparison;
+  const comparisonContent = element("section", "comparison-detail");
+  const resetComparisonContent = () => comparisonContent.replaceChildren(
+    element("p", "comparison-empty", "Select a work-item title from the catalog to inspect its project presence and content differences.")
+  );
+  resetComparisonContent();
 
   main.classList.add("sgui-workspace");
   const updateSubtitle = () => {
@@ -245,6 +250,8 @@
       .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
       .replace(/\burl\b/ig, "URL")
       .replace(/^./, letter => letter.toUpperCase());
+    const titleCountText = value => value + " title" + (1 === value ? "" : "s");
+    const projectCountText = value => value + " project" + (1 === value ? "" : "s");
 
     const ignored = new Set(["the", "and", "it", "to", "an", "by", "was", "is", "in", "as", "for", "of", "up", "a", "un", "con", "del", "por", "que", "es", "en", "de", "la", "el", "para", "los", "las"]);
     const clean = value => String(value ?? "")
@@ -303,14 +310,23 @@
       return fields;
     };
 
-    const setComparisonTitle = title => {
-      const comparisonViewport = document.querySelector('[data-window-id="fields"]');
-      if(!comparisonViewport) return;
-      comparisonViewport.dataset.windowTitle = title;
-      comparisonViewport.querySelector(".window-title").textContent = title;
-      const comparisonButton = viewportButtons.querySelector('[data-taskbar-window="fields"]');
-      comparisonButton.textContent = title;
-      comparisonButton.title = title;
+    const setViewportTitle = (id, title) => {
+      const viewport = document.querySelector('[data-window-id="' + id + '"]');
+      if(!viewport) return;
+      viewport.dataset.windowTitle = title;
+      viewport.querySelector(".window-title").textContent = title;
+      const button = viewportButtons.querySelector('[data-taskbar-window="' + id + '"]');
+      if(button) {
+        button.textContent = title;
+        button.title = title;
+      }
+    };
+
+    const setSearchTitle = title => setViewportTitle("fields", title);
+
+    const clearComparison = () => {
+      resetComparisonContent();
+      setViewportTitle("comparison", "Work-item comparison");
     };
 
     const clearResults = (message, state = catalogItems.length + " work items ready") => {
@@ -325,7 +341,8 @@
       boardScroll.scrollTop = 0;
       if(message) board.append(element("p", "match-message", message));
       count.textContent = state;
-      setComparisonTitle("Work-item search");
+      setSearchTitle("Work-item search");
+      clearComparison();
     };
 
     const refreshCatalog = () => {
@@ -445,42 +462,67 @@
       return details;
     };
 
-    const materializeMatchGroup = (details, group, subtitle) => {
-      if(details.dataset.materialized) return;
+    const openComparisonGroup = group => {
       const records = group.records.map(record => ({ ...record, fields: comparisonFields(record) }));
-      const differences = differingFields(records);
-      subtitle.textContent = group.type + " · " + differences.length + " content difference" + (1 === differences.length ? "" : "s");
-      const body = element("div", "match-group-body");
+      const fieldNames = 1 === records.length ? [...records[0].fields.keys()] : differingFields(records);
+      const presentProjects = new Set(group.records.map(record => record.projectIndex));
+      const absentCount = projectCatalog.length - presentProjects.size;
+      const header = element("div", "comparison-detail-header");
+      const heading = element("div", "comparison-detail-heading");
+      const presence = element("div", "comparison-project-presence");
+      const body = element("div", "comparison-detail-body");
+      heading.append(
+        element("h2", "", group.title),
+        element("p", "", group.type + " · " + presentProjects.size + " present · " + absentCount + " absent · " + fieldNames.length + (1 === records.length ? " fields" : " content differences"))
+      );
+      projectCatalog.forEach((project, projectIndex) => {
+        const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
+        const state = element("article", "comparison-project-state " + (record ? "is-present" : "is-absent"));
+        state.style.setProperty("--project-color", projectColor(projectIndex));
+        state.append(
+          element("strong", "", project.name),
+          element("span", "", record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent")
+        );
+        presence.append(state);
+      });
       const topology = group.records[0].topology;
       if(topology) body.append(element("p", "match-group-topology", topology));
-      if(differences.length) differences.forEach(name => body.append(makeDifferenceField(records, name)));
-      else body.append(element("p", "match-message", "No content differences between these corresponding items."));
-      details.append(body);
-      details.dataset.materialized = "true";
+      if(fieldNames.length) fieldNames.forEach(name => body.append(makeDifferenceField(records, name)));
+      else body.append(element("p", "match-message", absentCount
+        ? "The present items have identical content. Project absence is the difference."
+        : "No content differences between these corresponding items."));
+      header.append(heading, presence);
+      comparisonContent.replaceChildren(header, body);
+      setViewportTitle("comparison", group.title + " comparison");
+      const viewport = viewportNodes.get("comparison");
+      viewport.classList.remove("is-closed", "is-minimized");
+      activateViewport(viewport);
     };
 
-    const makeMatchGroup = group => {
-      const details = element("details", "match-group");
-      const summary = element("summary", "match-group-summary");
+    const makeMatchGroup = (group, index) => {
+      const summary = element("button", "match-group match-group-summary");
       const identity = element("span", "match-group-identity");
       const subtitle = element("span", "", group.type);
       const projects = element("span", "match-group-projects");
+      summary.type = "button";
       identity.append(
         element("strong", "", group.title),
         subtitle
       );
-      group.records.forEach(record => {
-        const id = String(record.item.attributes.id || record.item.id || record.entry.file);
-        const project = element("span", "match-group-project", record.project.name + " · " + id);
-        project.style.setProperty("--project-color", projectColor(record.projectIndex));
+      projectCatalog.forEach((projectEntry, projectIndex) => {
+        const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
+        const id = record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent";
+        const project = element("span", "match-group-project" + (record ? "" : " is-missing"), record ? id : projectEntry.name + " · " + id);
+        project.style.setProperty("--project-color", projectColor(projectIndex));
         projects.append(project);
       });
       summary.append(identity, projects);
-      details.append(summary);
-      details.addEventListener("toggle", () => {
-        if(details.open) materializeMatchGroup(details, group, subtitle);
+      summary.setAttribute("aria-label", "Compare " + group.title);
+      summary.addEventListener("click", () => {
+        currentIndex = index;
+        renderCurrent();
       });
-      return details;
+      return summary;
     };
 
     const renderGroups = () => {
@@ -494,8 +536,10 @@
       if(!groups.length) renderGroups();
       const target = matchStage.querySelectorAll(".match-group")[currentIndex];
       if(!target) return;
-      target.open = true;
-      materializeMatchGroup(target, matchGroups[currentIndex], target.querySelector(".match-group-identity span"));
+      matchStage.querySelectorAll(".match-group.is-selected").forEach(node => node.classList.remove("is-selected"));
+      target.classList.add("is-selected");
+      target.scrollIntoView({ block: "nearest" });
+      openComparisonGroup(matchGroups[currentIndex]);
       currentPinned = true;
     };
 
@@ -527,9 +571,9 @@
       const matchSignature = matches.map(match => match.catalogIndex).join(",");
       if(matchStage && matchSignature === renderedMatchSignature) {
         const summaryState = board.querySelector(".match-summary-identity span");
-        if(summaryState) summaryState.textContent = matches.length + " work items" + (query ? " · “" + query + "”" : "") + " · " + projectCount + " projects";
-        count.textContent = matchGroups.length + " titles · " + matches.length + " items";
-        setComparisonTitle((query || "All work items") + " · " + matchGroups.length + " corresponding titles");
+        if(summaryState) summaryState.textContent = matches.length + " work items" + (query ? " · “" + query + "”" : "") + " · " + projectCountText(projectCount);
+        count.textContent = titleCountText(matchGroups.length) + " · " + matches.length + " items";
+        setSearchTitle((query || "All work items") + " · " + titleCountText(matchGroups.length));
         return;
       }
       matchGroups = nextMatchGroups;
@@ -539,13 +583,14 @@
       matchStage = null;
       currentIndex = -1;
       currentPinned = false;
+      clearComparison();
       const inspector = element("details", "match-inspector");
       const inspectorSummary = element("summary", "match-inspector-summary");
       const summaryIdentity = element("span", "match-summary-identity");
-      const summaryHint = element("span", "match-summary-hint", "Open a corresponding title to compare");
+      const summaryHint = element("span", "match-summary-hint", "Select a title to compare");
       summaryIdentity.append(
-        element("strong", "", matchGroups.length + " corresponding title" + (1 === matchGroups.length ? "" : "s")),
-        element("span", "", matches.length + " work items" + (query ? " · \u201c" + query + "\u201d" : "") + " · " + projectCount + " projects")
+        element("strong", "", matchGroups.length + " work-item title" + (1 === matchGroups.length ? "" : "s")),
+        element("span", "", matches.length + " work items" + (query ? " · \u201c" + query + "\u201d" : "") + " · " + projectCountText(projectCount))
       );
       inspectorSummary.append(summaryIdentity, summaryHint);
       matchStage = element("div", "match-stage");
@@ -565,8 +610,8 @@
       inspector.open = true;
       renderGroups();
       board.append(inspector);
-      count.textContent = matchGroups.length + " titles · " + matches.length + " items";
-      setComparisonTitle((query || "All work items") + " · " + matchGroups.length + " corresponding titles");
+      count.textContent = titleCountText(matchGroups.length) + " · " + matches.length + " items";
+      setSearchTitle((query || "All work items") + " · " + titleCountText(matchGroups.length));
     };
 
     fieldSearch.addEventListener("input", runFilter);
@@ -1012,6 +1057,7 @@
   addViewport("overview", "Work item", makeOverview(), true);
   addViewport("relationships", "Relationships (" + relationships.length + ")", makeRelationships(), true);
   addViewport("fields", "Work-item field filter", makeFields());
+  addViewport("comparison", "Work-item comparison", comparisonContent);
   renderComparison();
   addViewport("types", "Type options (" + typeOptions.length + ")", makeTypeOptions(), true);
   addViewport("json", "Raw JSON", makeJSON(), true);
