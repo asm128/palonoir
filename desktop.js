@@ -413,15 +413,16 @@
       .flatMap(([name, values]) => values.map(value => fieldLabel(name) + " → " + (value.title || value.id)))
       .join(" · ");
 
-    const differingFields = records => {
-      const ignoredFields = new Set(["id", "type", "created", "updated"]);
-      const names = [...new Set(records.flatMap(record => [...record.fields.keys()]))];
-      return names.filter(name => {
-        if(ignoredFields.has(name)) return false;
+    const ignoredComparisonFields = new Set(["id", "type", "created", "updated"]);
+
+    const comparisonFieldNames = records => [...new Set(records.flatMap(record => [...record.fields.keys()]))]
+      .filter(name => !ignoredComparisonFields.has(name));
+
+    const differingFields = records => comparisonFieldNames(records)
+      .filter(name => {
         const signatures = new Set(records.map(record => record.fields.has(name) ? logicalSignature(name, record.fields.get(name)) : "missing"));
         return signatures.size > 1;
       });
-    };
 
     const distinctValues = (records, name) => {
       const values = new Map();
@@ -436,16 +437,52 @@
       return [...values.values()];
     };
 
+    const highlightDifference = (rendered, start, end, color) => {
+      if(start >= end) return;
+      let offset = 0;
+      [rendered, ...rendered.querySelectorAll("*")]
+        .flatMap(node => [...node.childNodes])
+        .filter(node => Node.TEXT_NODE === node.nodeType)
+        .forEach(node => {
+          const nodeStart = offset;
+          const nodeEnd = nodeStart + node.data.length;
+          offset = nodeEnd;
+          const highlightStart = Math.max(start, nodeStart);
+          const highlightEnd = Math.min(end, nodeEnd);
+          if(highlightStart >= highlightEnd) return;
+          const difference = node.splitText(highlightStart - nodeStart);
+          difference.splitText(highlightEnd - highlightStart);
+          const mark = element("mark", "text-difference", difference.data);
+          mark.style.setProperty("--difference-color", color);
+          difference.replaceWith(mark);
+        });
+    };
+
     const makeDifferenceField = (records, name) => {
       const details = element("details", "difference-field");
       const summary = element("summary", "difference-field-summary");
       const values = distinctValues(records, name);
+      const renderedValues = values.map(group => ({
+        group,
+        rendered: group.present ? renderedFieldValue(name, group.value) : element("em", "", "Absent")
+      }));
+      const textValues = renderedValues.filter(value => value.group.present).map(value => value.rendered.textContent);
+      const shortestText = textValues.length ? Math.min(...textValues.map(value => value.length)) : 0;
+      const firstDifference = textValues.length > 1
+        ? Array.from({ length: shortestText }, (_, index) => index).find(index => textValues.some(value => value[index] !== textValues[0][index]))
+        : undefined;
+      const commonPrefix = undefined === firstDifference ? shortestText : firstDifference;
+      const suffixLimit = textValues.length ? Math.min(...textValues.map(value => value.length - commonPrefix)) : 0;
+      const firstReverseDifference = textValues.length > 1
+        ? Array.from({ length: suffixLimit }, (_, index) => index + 1).find(distance => textValues.some(value => value[value.length - distance] !== textValues[0][textValues[0].length - distance]))
+        : undefined;
+      const commonSuffix = undefined === firstReverseDifference ? suffixLimit : firstReverseDifference - 1;
       summary.append(
         element("strong", "", fieldLabel(name)),
         element("span", "", values.length + " distinct value" + (1 === values.length ? "" : "s"))
       );
       const valueGrid = element("div", "difference-values");
-      values.forEach(group => {
+      renderedValues.forEach(({ group, rendered }) => {
         const card = element("article", "difference-value" + (group.present ? "" : " is-missing"));
         const owners = element("div", "difference-owners");
         group.records.forEach(record => {
@@ -454,7 +491,9 @@
           owners.append(owner);
         });
         const value = element("div", "difference-value-content");
-        value.append(group.present ? renderedFieldValue(name, group.value) : element("em", "", "Absent"));
+        if(group.present && textValues.length > 1)
+          highlightDifference(rendered, commonPrefix, rendered.textContent.length - commonSuffix, projectColor(group.records[0].projectIndex));
+        value.append(rendered);
         card.append(owners, value);
         valueGrid.append(card);
       });
@@ -464,7 +503,10 @@
 
     const openComparisonGroup = group => {
       const records = group.records.map(record => ({ ...record, fields: comparisonFields(record) }));
-      const fieldNames = 1 === records.length ? [...records[0].fields.keys()] : differingFields(records);
+      const allFieldNames = 1 === records.length ? [...records[0].fields.keys()] : comparisonFieldNames(records);
+      const differenceNames = 1 === records.length ? allFieldNames : differingFields(records);
+      const differenceSet = new Set(differenceNames);
+      const sharedNames = 1 === records.length ? [] : allFieldNames.filter(name => !differenceSet.has(name));
       const presentProjects = new Set(group.records.map(record => record.projectIndex));
       const absentCount = projectCatalog.length - presentProjects.size;
       const header = element("div", "comparison-detail-header");
@@ -473,7 +515,8 @@
       const body = element("div", "comparison-detail-body");
       heading.append(
         element("h2", "", group.title),
-        element("p", "", group.type + " · " + presentProjects.size + " present · " + absentCount + " absent · " + fieldNames.length + (1 === records.length ? " fields" : " content differences"))
+        element("p", "", group.type + " · " + presentProjects.size + " present · " + absentCount + " absent · "
+          + (1 === records.length ? allFieldNames.length + " fields" : differenceNames.length + " differences · " + sharedNames.length + " shared fields"))
       );
       projectCatalog.forEach((project, projectIndex) => {
         const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
@@ -487,8 +530,19 @@
       });
       const topology = group.records[0].topology;
       if(topology) body.append(element("p", "match-group-topology", topology));
-      if(fieldNames.length) fieldNames.forEach(name => body.append(makeDifferenceField(records, name)));
-      else body.append(element("p", "match-message", absentCount
+      if(differenceNames.length) {
+        const differences = element("div", "comparison-field-group is-different");
+        if(sharedNames.length) differences.append(element("h3", "comparison-field-group-title", "Differences (" + differenceNames.length + ")"));
+        differenceNames.forEach(name => differences.append(makeDifferenceField(records, name)));
+        body.append(differences);
+      }
+      if(sharedNames.length) {
+        const shared = element("div", "comparison-field-group is-shared");
+        shared.append(element("h3", "comparison-field-group-title", "Shared (" + sharedNames.length + ")"));
+        sharedNames.forEach(name => shared.append(makeDifferenceField(records, name)));
+        body.append(shared);
+      }
+      if(!differenceNames.length && !sharedNames.length) body.append(element("p", "match-message", absentCount
         ? "The present items have identical content. Project absence is the difference."
         : "No content differences between these corresponding items."));
       header.append(heading, presence);
@@ -747,7 +801,7 @@
 
   const makeGenerator = () => {
     const content = element("section", "generator-panel");
-    const introduction = element("p", "generator-intro", "Generate corresponding project graphs. Every project receives the same function-based API, requirement, implementation and verification titles with project-specific IDs and controlled content divergence.");
+    const introduction = element("p", "generator-intro", "Generate corresponding project graphs with composed function names. Every project receives the same API, requirement, implementation and verification titles with project-specific IDs and controlled content divergence.");
     const projectSection = element("section", "generator-section");
     const projectHeading = element("h2", "", "Projects");
     const projectRows = element("div", "generator-projects");
@@ -820,7 +874,7 @@
     const seedInput = element("textarea");
     seedInput.rows = 4;
     seedInput.value = "readSignalSample";
-    seedLabel.append(element("strong", "", "Function name"), seedInput);
+    seedLabel.append(element("strong", "", "First API name"), seedInput);
     settings.append(typeLabel, countLabel, variationLabel, seedLabel);
 
     const actions = element("div", "generator-actions");

@@ -12,7 +12,7 @@ globalThis.palonoirItemGenerator = (() => {
 
   const graph = subject => [
     {
-      key: "api", type: "wi_API", title: subject + "_API_1",
+      key: "api", type: "wi_API", title: subject,
       description: "Exposes the " + subject.toLocaleLowerCase() + " capability to its consumers.",
       fields: {
         fld_prototype: text("Sample " + subject + "(Channel channel);"),
@@ -185,21 +185,34 @@ globalThis.palonoirItemGenerator = (() => {
     return fields;
   };
 
+  const apiVerbs = [
+    "read", "acquire", "collect", "capture", "fetch", "filter", "validate", "convert", "normalize", "calibrate",
+    "estimate", "monitor", "select", "resolve", "update", "publish", "synchronize", "decode", "derive", "check"
+  ];
+  const apiObjects = [
+    "SignalSample", "ChannelValue", "SensorReading", "PressureSample", "TemperatureSample",
+    "VelocitySample", "PositionSample", "AirspeedSample", "AltitudeSample", "VoltageSample",
+    "CurrentSample", "TimingSample", "DiagnosticSample", "NavigationSample", "ControlSample",
+    "HealthSample", "TorqueSample", "FlowSample", "FrequencySample", "StatusSample"
+  ];
+
   const generatedSubject = (seedText, chainIndex) => {
     const subject = String(seedText || "readSignalSample").trim().replace(/[.!?]+$/, "") || "readSignalSample";
-    return chainIndex ? subject + (chainIndex + 1) : subject;
+    if(!chainIndex) return subject;
+    const composition = chainIndex * 73 % (apiVerbs.length * apiObjects.length);
+    return apiVerbs[composition % apiVerbs.length] + apiObjects[Math.floor(composition / apiVerbs.length)];
   };
 
   const makeProjectChain = (project, projectIndex, chainIndex, types, variation, seedText) => {
     const nodes = graph(generatedSubject(seedText, chainIndex)).filter(node => types.includes(node.type));
-    const ids = new Map(nodes.map((node, nodeIndex) => [node.key, project.prefix + "-" + (101 + chainIndex * 100 + nodeIndex)]));
+    const ids = new Map(nodes.map((node, nodeIndex) => [node.key, project.prefix + "-" + (101 + projectIndex * 3709 + chainIndex * (100 + projectIndex * 17) + nodeIndex)]));
     const selectedKeys = new Set(nodes.map(node => node.key));
     return nodes.map((node, nodeIndex) => {
       const id = ids.get(node.key);
       const title = variation >= 20 && node.titles ? node.titles[projectIndex % node.titles.length] : node.title;
       const created = shiftDate(project.baseDate, -120 + chainIndex * 3 + nodeIndex * 2 + projectIndex);
       const updated = shiftDate(project.baseDate, chainIndex * 3 + nodeIndex + (1 === projectIndex ? 4 : 2 === projectIndex ? 2 : 0));
-      const statusByProject = ["reviewed", "in_review", "approved"];
+      const statuses = ["reviewed", "in_review", "approved", "active", "draft"];
       const links = node.links.filter(([, target]) => selectedKeys.has(target)).map(([role, target]) => ({
         role,
         target,
@@ -227,7 +240,7 @@ globalThis.palonoirItemGenerator = (() => {
         description: html(description),
         severity: "wi_hazard" === node.type ? (1 === projectIndex ? "major" : "normal") : "normal",
         priority: String(1 === projectIndex && variation >= 30 ? 70 : 50),
-        status: statusByProject[projectIndex % statusByProject.length],
+        status: statuses[(chainIndex + projectIndex) % statuses.length],
         created,
         updated,
         ...projectFields(node, projectIndex, variation)
@@ -249,7 +262,7 @@ globalThis.palonoirItemGenerator = (() => {
               id: targetId,
               type: targetNode.type,
               title: variation >= 20 && targetNode.titles ? targetNode.titles[projectIndex % targetNode.titles.length] : targetNode.title,
-              status: statusByProject[projectIndex % statusByProject.length]
+              status: statuses[(chainIndex + projectIndex) % statuses.length]
             }
           };
         })
