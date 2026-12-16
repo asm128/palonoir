@@ -413,7 +413,7 @@
 
     const logicalSignature = (name, value) => {
       if(name.startsWith("relationshipRole.") && Array.isArray(value)) {
-        const targets = value.map(target => target?.title || target?.id || "").sort();
+        const targets = value.map(target => target?.title || "").sort();
         return "relationship:" + JSON.stringify(targets);
       }
       return comparisonSignature(value);
