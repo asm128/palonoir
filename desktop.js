@@ -467,7 +467,7 @@
       const values = distinctValues(records, name);
       summary.append(
         element("strong", "", fieldLabel(name)),
-        element("span", "", values.length + " distinct value" + (1 === values.length ? "" : "s"))
+        element("span", "", values.length + " value" + (1 === values.length ? "" : "s"))
       );
       const valueGrid = element("div", "difference-values");
       let valuesRendered = false;
@@ -530,9 +530,12 @@
       const body = element("div", "comparison-detail-body");
       const content = element("section", "comparison-detail");
       heading.append(
-        element("p", "", group.type + " · " + presentProjects.size + " present · " + absentCount + " absent · "
-          + (1 === records.length ? allFieldNames.length + " fields" : differenceNames.length + " differences · " + sharedNames.length + " shared fields"))
+        element("span", "comparison-detail-fact", presentProjects.size + "/" + projectCatalog.length + " projects")
       );
+      if(absentCount) heading.append(element("span", "comparison-detail-fact is-missing", absentCount + " missing"));
+      heading.append(element("span", "comparison-detail-fact", 1 === records.length
+        ? allFieldNames.length + " fields"
+        : differenceNames.length + " differing · " + sharedNames.length + " shared"));
       projectCatalog.forEach((_, projectIndex) => {
         const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
         const state = element("span", "comparison-project-state " + (record ? "is-present" : "is-absent"));
@@ -544,14 +547,17 @@
       if(topology) body.append(element("p", "match-group-topology", topology));
       if(differenceNames.length) {
         const differences = element("div", "comparison-field-group is-different");
+        const differenceItems = element("div", "comparison-field-items");
         if(sharedNames.length) differences.append(element("h3", "comparison-field-group-title", "Differences (" + differenceNames.length + ")"));
-        differenceNames.forEach(name => differences.append(makeDifferenceField(records, name)));
+        differenceNames.forEach(name => differenceItems.append(makeDifferenceField(records, name)));
+        differences.append(differenceItems);
         body.append(differences);
       }
       if(sharedNames.length) {
         const shared = element("details", "comparison-field-group is-shared");
-        shared.append(element("summary", "comparison-field-group-title", "Shared (" + sharedNames.length + ")"));
-        sharedNames.forEach(name => shared.append(makeDifferenceField(records, name)));
+        const sharedItems = element("div", "comparison-field-items");
+        sharedNames.forEach(name => sharedItems.append(makeDifferenceField(records, name)));
+        shared.append(element("summary", "comparison-field-group-title", "Shared (" + sharedNames.length + ")"), sharedItems);
         body.append(shared);
       }
       if(!differenceNames.length && !sharedNames.length) body.append(element("p", "match-message", absentCount
@@ -581,13 +587,9 @@
     const makeMatchGroup = (group, index) => {
       const summary = element("button", "match-group match-group-summary");
       const identity = element("span", "match-group-identity");
-      const subtitle = element("span", "", group.type);
+      const metadata = element("span", "match-group-meta");
       const projects = element("span", "match-group-projects");
       summary.type = "button";
-      identity.append(
-        element("strong", "", group.title),
-        subtitle
-      );
       projectCatalog.forEach((projectEntry, projectIndex) => {
         const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
         const id = record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent";
@@ -595,7 +597,9 @@
         project.style.setProperty("--project-color", projectColor(projectIndex));
         projects.append(project);
       });
-      summary.append(identity, projects);
+      metadata.append(projects);
+      identity.append(element("strong", "", group.title), metadata);
+      summary.append(identity);
       summary.setAttribute("aria-label", "Compare " + group.title);
       summary.addEventListener("click", () => {
         currentIndex = index;
