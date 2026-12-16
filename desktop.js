@@ -24,11 +24,6 @@
   const projectColors = ["#78edac", "#4aa3ff", "#c58cff", "#ffd447", "#ff6961", "#29d4c7"];
   const projectColor = index => projectColors[index % projectColors.length];
   let renderComparison;
-  const comparisonContent = element("section", "comparison-detail");
-  const resetComparisonContent = () => comparisonContent.replaceChildren(
-    element("p", "comparison-empty", "Select a work-item title from the catalog to inspect its project presence and content differences.")
-  );
-  resetComparisonContent();
 
   main.classList.add("sgui-workspace");
   const updateSubtitle = () => {
@@ -226,6 +221,8 @@
     let currentPinned = false;
     let matchStage = null;
     let renderedMatchSignature = "";
+    let comparisonSerial = 0;
+    const comparisonViewports = new Map();
 
     fieldSearch.type = "search";
     fieldSearch.placeholder = "Search all work-item content";
@@ -322,11 +319,6 @@
 
     const setSearchTitle = title => setViewportTitle("fields", title);
 
-    const clearComparison = () => {
-      resetComparisonContent();
-      setViewportTitle("comparison", "Work-item comparison");
-    };
-
     const clearResults = (message, state = catalogItems.length + " work items ready") => {
       matches = [];
       matchGroups = [];
@@ -340,7 +332,6 @@
       if(message) board.append(element("p", "match-message", message));
       count.textContent = state;
       setSearchTitle("Work-item search");
-      clearComparison();
     };
 
     const refreshCatalog = () => {
@@ -519,6 +510,7 @@
       const heading = element("div", "comparison-detail-heading");
       const presence = element("div", "comparison-project-presence");
       const body = element("div", "comparison-detail-body");
+      const content = element("section", "comparison-detail");
       heading.append(
         element("p", "", group.type + " · " + presentProjects.size + " present · " + absentCount + " absent · "
           + (1 === records.length ? allFieldNames.length + " fields" : differenceNames.length + " differences · " + sharedNames.length + " shared fields"))
@@ -548,9 +540,23 @@
         ? "The present items have identical content. Project absence is the difference."
         : "No content differences between these corresponding items."));
       header.append(heading, presence);
-      comparisonContent.replaceChildren(header, body);
-      setViewportTitle("comparison", group.title + " comparison");
-      const viewport = viewportNodes.get("comparison");
+      content.append(header, body);
+
+      const title = group.title + " comparison";
+      let viewport = comparisonViewports.get(group.key);
+      if(viewport) {
+        viewport.querySelector(".window-client").replaceChildren(content);
+        setViewportTitle(viewport.dataset.windowId, title);
+      }
+      else {
+        const id = "comparison-" + ++comparisonSerial;
+        viewport = addViewport(id, title, content);
+        viewport.classList.add("comparison-viewport");
+        const offset = (comparisonSerial - 1) % 8;
+        viewport.style.top = 12 + offset * 26 + "px";
+        viewport.style.right = 12 + offset * 22 + "px";
+        comparisonViewports.set(group.key, viewport);
+      }
       viewport.classList.remove("is-closed", "is-minimized");
       activateViewport(viewport);
     };
@@ -618,7 +624,7 @@
 
       const groupedMatches = new Map();
       matches.forEach(match => {
-        const group = groupedMatches.get(match.groupKey) || { title: match.title, type: match.type, records: [] };
+        const group = groupedMatches.get(match.groupKey) || { key: match.groupKey, title: match.title, type: match.type, records: [] };
         group.records.push(match);
         groupedMatches.set(match.groupKey, group);
       });
@@ -639,7 +645,6 @@
       matchStage = null;
       currentIndex = -1;
       currentPinned = false;
-      clearComparison();
       const inspector = element("details", "match-inspector");
       const inspectorSummary = element("summary", "match-inspector-summary");
       const summaryIdentity = element("span", "match-summary-identity");
@@ -723,6 +728,7 @@
       get matchGroups() { return matchGroups; },
       get activeField() { return activeField; },
       get currentIndex() { return currentIndex; },
+      get comparisonViewports() { return comparisonViewports; },
       folderInput,
       refreshCatalog,
       setFilter(field) {
@@ -1113,7 +1119,6 @@
   addViewport("overview", "Work item", makeOverview(), true);
   addViewport("relationships", "Relationships (" + relationships.length + ")", makeRelationships(), true);
   addViewport("fields", "Work-item field filter", makeFields());
-  addViewport("comparison", "Work-item comparison", comparisonContent);
   renderComparison();
   addViewport("types", "Type options (" + typeOptions.length + ")", makeTypeOptions(), true);
   addViewport("json", "Raw JSON", makeJSON(), true);
