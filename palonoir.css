@@ -551,7 +551,7 @@
   min-width: 0;
   background: rgba(17,39,32,.55);
 }
-.difference-field:has(.document-table) { flex-basis: 100%; width: 100%; }
+.difference-field.has-document-table { flex-basis: 100%; width: 100%; }
 .difference-field-summary {
   display: flex;
   justify-content: flex-start;
@@ -581,7 +581,7 @@
   background: rgba(29,57,47,.72);
 }
 .difference-value.is-missing { width: fit-content; min-width: 90px; background: rgba(54,48,44,.58); }
-.difference-value:has(.document-table) { flex-basis: 100%; width: 100%; max-width: 100%; }
+.difference-value.has-document-table { flex-basis: 100%; width: 100%; max-width: 100%; }
 .difference-value-content { color: #f2f8f5; font: 17px/1.42 "Segoe UI",sans-serif; overflow-wrap: anywhere; }
 .text-difference {
   padding: 0 2px;

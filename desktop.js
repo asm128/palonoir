@@ -465,40 +465,58 @@
       if(name.startsWith("relationshipRole.")) details.classList.add("is-relationship");
       const summary = element("summary", "difference-field-summary");
       const values = distinctValues(records, name);
-      const renderedValues = values.map(group => ({
-        group,
-        rendered: group.present ? renderedFieldValue(name, group.value) : element("em", "", "Absent")
-      }));
-      const textValues = renderedValues.filter(value => value.group.present).map(value => value.rendered.textContent);
-      const shortestText = textValues.length ? Math.min(...textValues.map(value => value.length)) : 0;
-      const firstDifference = textValues.length > 1
-        ? Array.from({ length: shortestText }, (_, index) => index).find(index => textValues.some(value => value[index] !== textValues[0][index]))
-        : undefined;
-      const commonPrefix = undefined === firstDifference ? shortestText : firstDifference;
-      const suffixLimit = textValues.length ? Math.min(...textValues.map(value => value.length - commonPrefix)) : 0;
-      const firstReverseDifference = textValues.length > 1
-        ? Array.from({ length: suffixLimit }, (_, index) => index + 1).find(distance => textValues.some(value => value[value.length - distance] !== textValues[0][textValues[0].length - distance]))
-        : undefined;
-      const commonSuffix = undefined === firstReverseDifference ? suffixLimit : firstReverseDifference - 1;
       summary.append(
         element("strong", "", fieldLabel(name)),
         element("span", "", values.length + " distinct value" + (1 === values.length ? "" : "s"))
       );
       const valueGrid = element("div", "difference-values");
-      renderedValues.forEach(({ group, rendered }) => {
-        const card = element("article", "difference-value" + (group.present ? "" : " is-missing"));
-        const value = element("div", "difference-value-content");
-        if(group.present && textValues.length > 1)
-          highlightDifference(rendered, commonPrefix, rendered.textContent.length - commonSuffix, projectColor(group.records[0].projectIndex));
-        value.append(rendered);
-        card.append(value);
-        valueGrid.append(card);
+      let valuesRendered = false;
+      const renderValues = () => {
+        if(valuesRendered) return;
+        valuesRendered = true;
+        const renderedValues = values.map(group => ({
+          group,
+          rendered: group.present ? renderedFieldValue(name, group.value) : element("em", "", "Absent")
+        }));
+        const textValues = renderedValues.filter(value => value.group.present).map(value => value.rendered.textContent);
+        const shortestText = textValues.length ? Math.min(...textValues.map(value => value.length)) : 0;
+        const firstDifference = textValues.length > 1
+          ? Array.from({ length: shortestText }, (_, index) => index).find(index => textValues.some(value => value[index] !== textValues[0][index]))
+          : undefined;
+        const commonPrefix = undefined === firstDifference ? shortestText : firstDifference;
+        const suffixLimit = textValues.length ? Math.min(...textValues.map(value => value.length - commonPrefix)) : 0;
+        const firstReverseDifference = textValues.length > 1
+          ? Array.from({ length: suffixLimit }, (_, index) => index + 1).find(distance => textValues.some(value => value[value.length - distance] !== textValues[0][textValues[0].length - distance]))
+          : undefined;
+        const commonSuffix = undefined === firstReverseDifference ? suffixLimit : firstReverseDifference - 1;
+        renderedValues.forEach(({ group, rendered }) => {
+          const card = element("article", "difference-value" + (group.present ? "" : " is-missing"));
+          const value = element("div", "difference-value-content");
+          if(group.present && textValues.length > 1)
+            highlightDifference(rendered, commonPrefix, rendered.textContent.length - commonSuffix, projectColor(group.records[0].projectIndex));
+          if(rendered.querySelector(".document-table")) {
+            card.classList.add("has-document-table");
+            details.classList.add("has-document-table");
+          }
+          value.append(rendered);
+          card.append(value);
+          valueGrid.append(card);
+        });
+      };
+      details.addEventListener("toggle", () => {
+        if(details.open) renderValues();
       });
       details.append(summary, valueGrid);
       return details;
     };
 
     const openComparisonGroup = group => {
+      const existingViewport = comparisonViewports.get(group.key);
+      if(existingViewport) {
+        existingViewport.classList.remove("is-closed", "is-minimized");
+        activateViewport(existingViewport);
+        return;
+      }
       const records = group.records.map(record => ({ ...record, fields: comparisonFields(record) }));
       const allFieldNames = 1 === records.length ? [...records[0].fields.keys()] : comparisonFieldNames(records);
       const differenceNames = 1 === records.length ? allFieldNames : differingFields(records);
@@ -543,21 +561,20 @@
       content.append(header, body);
 
       const title = group.title + " comparison";
-      let viewport = comparisonViewports.get(group.key);
-      if(viewport) {
-        viewport.querySelector(".window-client").replaceChildren(content);
-        setViewportTitle(viewport.dataset.windowId, title);
-      }
-      else {
-        const id = "comparison-" + ++comparisonSerial;
-        viewport = addViewport(id, title, content);
-        viewport.classList.add("comparison-viewport");
-        const offset = (comparisonSerial - 1) % 8;
-        viewport.style.top = 12 + offset * 26 + "px";
-        viewport.style.right = 12 + offset * 22 + "px";
-        comparisonViewports.set(group.key, viewport);
-      }
-      viewport.classList.remove("is-closed", "is-minimized");
+      const id = "comparison-" + ++comparisonSerial;
+      const viewport = addViewport(id, title, content);
+      viewport.classList.add("comparison-viewport");
+      const offset = (comparisonSerial - 1) % 8;
+      viewport.style.top = 12 + offset * 26 + "px";
+      viewport.style.right = 12 + offset * 22 + "px";
+      comparisonViewports.set(group.key, viewport);
+      viewport.querySelector('[data-window-command="close"]').addEventListener("click", () => {
+        comparisonViewports.delete(group.key);
+        viewportButtons.querySelector('[data-taskbar-window="' + id + '"]')?.remove();
+        viewportNodes.delete(id);
+        viewport.remove();
+        updateViewportBar();
+      }, { once: true });
       activateViewport(viewport);
     };
 
