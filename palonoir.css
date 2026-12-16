@@ -566,53 +566,75 @@
 }
 .difference-value { min-width: 0; padding: 7px 9px; background: rgba(29,57,47,.72); }
 .difference-value.is-missing { width: fit-content; min-width: 90px; background: rgba(54,48,44,.58); }
-.difference-owners { display: flex; flex-wrap: wrap; gap: 4px 9px; margin-bottom: 3px; }
-.difference-owner { color: var(--project-color); font: 600 12px/1.3 Consolas,monospace; }
 .difference-value-content { color: #f2f8f5; font: 15px/1.42 "Segoe UI",sans-serif; overflow-wrap: anywhere; }
 .text-difference {
   padding: 0 2px;
   border-radius: 2px;
   color: inherit;
-  background: color-mix(in srgb,var(--difference-color) 34%,transparent);
-  box-shadow: inset 0 -1px 0 color-mix(in srgb,var(--difference-color) 72%,transparent);
+  background: color-mix(in srgb,var(--difference-color) 20%,transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb,var(--difference-color) 20%,transparent);
 }
 .difference-value-content .document-tables,
 .difference-value-content .document-table,
 .difference-value-content .html-value-frame { width: 100%; max-width: 100%; }
+.difference-field.is-relationship .difference-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.difference-field.is-relationship .difference-value {
+  flex: 0 1 auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 6px;
+}
+.difference-field.is-relationship .structured-list {
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+}
+.difference-field.is-relationship .structured-item {
+  width: max-content;
+  max-width: 100%;
+  padding: 3px 6px;
+}
+.difference-field.is-relationship .relationship-target {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
 .comparison-detail { min-width: 0; }
 .comparison-detail > .comparison-empty { margin: 0; padding: 20px; }
 .comparison-detail-header {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   width: 100%;
-  gap: 10px;
-  padding: 12px;
+  gap: 5px 12px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--line);
   background: #091411;
 }
-.comparison-detail-heading h2 {
-  margin: 0;
-  color: #f2fbf6;
-  font: 700 20px/1.25 "Segoe UI",sans-serif;
-}
-.comparison-detail-heading p { margin: 3px 0 0; color: var(--muted); font: 12px/1.4 Consolas,monospace; }
+.comparison-detail-heading p { margin: 0; color: var(--muted); font: 12px/1.4 Consolas,monospace; }
 .comparison-project-presence {
-  display: grid;
-  width: 100%;
-  grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  width: auto;
+  gap: 4px 8px;
 }
 .comparison-project-state {
-  display: grid;
+  display: inline-flex;
+  width: fit-content;
   min-width: 0;
-  gap: 2px;
-  padding: 7px 9px;
-  border-left: 3px solid var(--project-color);
-  background: rgba(29,57,47,.72);
+  padding: 2px 5px;
+  border-left: 2px solid var(--project-color);
+  background: rgba(29,57,47,.38);
 }
-.comparison-project-state strong { overflow: hidden; color: var(--project-color); text-overflow: ellipsis; white-space: nowrap; }
 .comparison-project-state span { overflow: hidden; color: #edf6f1; font: 12px/1.35 Consolas,monospace; text-overflow: ellipsis; white-space: nowrap; }
 .comparison-project-state.is-absent { border-left-color: #ff6961; background: rgba(75,31,31,.55); }
-.comparison-project-state.is-absent strong,
 .comparison-project-state.is-absent span { color: #ff9d98; }
 .comparison-project-state.is-absent span { font-style: italic; }
 .comparison-detail-body { display: grid; gap: 3px; min-width: 0; padding: 8px; }
@@ -624,6 +646,7 @@
   color: #bdd5ca;
   font: 600 12px/1.35 Consolas,monospace;
 }
+.comparison-field-group > summary.comparison-field-group-title { cursor: pointer; }
 @container (max-width: 620px) {
   .match-group-summary { grid-template-columns: minmax(0,1fr); gap: 3px; }
   .match-group-projects { justify-content: flex-start; padding-left: 12px; }
