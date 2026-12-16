@@ -290,10 +290,8 @@
         const targetId = parts.slice(3).join("/");
         const linkResource = includedLinks.get(identifier.id);
         const target = targetWorkItems.get(targetId);
-        const linkedItem = { id: targetId };
+        const linkedItem = { id: parts[4] };
         if(target?.attributes?.title) linkedItem.title = target.attributes.title;
-        if(target?.attributes?.status) linkedItem.status = target.attributes.status;
-        if(Object.hasOwn(linkResource?.attributes || {}, "suspect")) linkedItem.suspect = linkResource.attributes.suspect;
         const selfLink = linkResource?.links?.self || identifier.links?.self;
         if(selfLink) linkedItem.link = selfLink;
         const name = "relationshipRole." + role;
@@ -392,6 +390,22 @@
     };
 
     const renderedFieldValue = (name, value) => {
+      if(name.startsWith("relationshipRole.") && Array.isArray(value)) {
+        const rendered = element("div", "structured-list");
+        value.forEach(target => {
+          const label = [target?.id, target?.title].filter(Boolean).join(" - ");
+          const item = element("div", "structured-item");
+          if(target?.link) {
+            const anchor = link(label, target.link, "value-link relationship-target");
+            anchor.target = "_blank";
+            anchor.rel = "noopener";
+            item.append(anchor);
+          }
+          else item.append(makeScalarValue(label));
+          rendered.append(item);
+        });
+        return rendered;
+      }
       const rendered = makeValueElement(name, value);
       rendered.querySelector(":scope > .value-badge.is-rich")?.remove();
       return rendered;
@@ -399,10 +413,7 @@
 
     const logicalSignature = (name, value) => {
       if(name.startsWith("relationshipRole.") && Array.isArray(value)) {
-        const targets = value.map(target => ({
-          title: target?.title || target?.id || "",
-          suspect: Boolean(target?.suspect)
-        })).sort((left, right) => left.title.localeCompare(right.title));
+        const targets = value.map(target => target?.title || target?.id || "").sort();
         return "relationship:" + JSON.stringify(targets);
       }
       return comparisonSignature(value);
@@ -484,17 +495,11 @@
       const valueGrid = element("div", "difference-values");
       renderedValues.forEach(({ group, rendered }) => {
         const card = element("article", "difference-value" + (group.present ? "" : " is-missing"));
-        const owners = element("div", "difference-owners");
-        group.records.forEach(record => {
-          const owner = element("span", "difference-owner", record.project.name);
-          owner.style.setProperty("--project-color", projectColor(record.projectIndex));
-          owners.append(owner);
-        });
         const value = element("div", "difference-value-content");
         if(group.present && textValues.length > 1)
           highlightDifference(rendered, commonPrefix, rendered.textContent.length - commonSuffix, projectColor(group.records[0].projectIndex));
         value.append(rendered);
-        card.append(owners, value);
+        card.append(value);
         valueGrid.append(card);
       });
       details.append(summary, valueGrid);
