@@ -471,6 +471,7 @@
 
     const makeDifferenceField = (records, name) => {
       const details = element("details", "difference-field");
+      if(name.startsWith("relationshipRole.")) details.classList.add("is-relationship");
       const summary = element("summary", "difference-field-summary");
       const values = distinctValues(records, name);
       const renderedValues = values.map(group => ({
@@ -519,18 +520,14 @@
       const presence = element("div", "comparison-project-presence");
       const body = element("div", "comparison-detail-body");
       heading.append(
-        element("h2", "", group.title),
         element("p", "", group.type + " · " + presentProjects.size + " present · " + absentCount + " absent · "
           + (1 === records.length ? allFieldNames.length + " fields" : differenceNames.length + " differences · " + sharedNames.length + " shared fields"))
       );
-      projectCatalog.forEach((project, projectIndex) => {
+      projectCatalog.forEach((_, projectIndex) => {
         const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
-        const state = element("article", "comparison-project-state " + (record ? "is-present" : "is-absent"));
+        const state = element("span", "comparison-project-state " + (record ? "is-present" : "is-absent"));
         state.style.setProperty("--project-color", projectColor(projectIndex));
-        state.append(
-          element("strong", "", project.name),
-          element("span", "", record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent")
-        );
+        state.append(element("span", "", record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent"));
         presence.append(state);
       });
       const topology = group.records[0].topology;
@@ -542,8 +539,8 @@
         body.append(differences);
       }
       if(sharedNames.length) {
-        const shared = element("div", "comparison-field-group is-shared");
-        shared.append(element("h3", "comparison-field-group-title", "Shared (" + sharedNames.length + ")"));
+        const shared = element("details", "comparison-field-group is-shared");
+        shared.append(element("summary", "comparison-field-group-title", "Shared (" + sharedNames.length + ")"));
         sharedNames.forEach(name => shared.append(makeDifferenceField(records, name)));
         body.append(shared);
       }
