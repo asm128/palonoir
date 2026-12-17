@@ -535,7 +535,12 @@
 .match-group:hover .match-group-meta,
 .match-group:focus-visible .match-group-meta,
 .match-group.is-selected .match-group-meta { display: flex; }
-.match-group-projects { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 10px; }
+.match-group-projects {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
 .match-group-project {
   color: var(--project-color);
   font: 600 14px/1.35 Consolas,monospace;
