@@ -73,8 +73,13 @@
     if("number" === scalarType(value))
       return element("span", "field-value is-number", text);
     if("datetime" === scalarType(value)) {
-      const time = element("time", "field-value is-date", text);
+      const date = new Date(text);
+      const readable = Number.isNaN(date.getTime()) ? text
+        : new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "2-digit" }).format(date)
+          + " · " + new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+      const time = element("time", "field-value is-date", readable);
       time.dateTime = text;
+      time.title = text;
       return time;
     }
     if(/^https?:\/\//i.test(text)) {
@@ -524,14 +529,8 @@
     const makeItemDetail = (record, group) => {
       const content = element("section", "single-item-detail");
       const header = element("header", "single-item-header");
-      const identity = element("div", "single-item-identity");
       const equivalence = element("nav", "single-item-equivalence");
       const fields = element("div", "single-item-fields");
-      header.style.setProperty("--project-color", projectColor(record.projectIndex));
-      identity.append(
-        element("h1", "", record.title),
-        element("p", "", String(record.item.attributes.id || record.item.id || record.entry.file))
-      );
       projectCatalog.forEach((projectEntry, projectIndex) => {
         if(projectIndex === record.projectIndex) return;
         const peer = group.records.find(candidate => candidate.projectIndex === projectIndex);
@@ -551,12 +550,20 @@
         shortcut.addEventListener("click", () => openItem(peer, group));
         equivalence.append(shortcut);
       });
-      header.append(identity, equivalence);
+      header.append(equivalence);
       Object.entries(record.item.attributes).forEach(([name, value]) => {
         if("id" === name || "title" === name) return;
         const field = element("section", "single-item-field");
         const rendered = renderedFieldValue(name, value);
-        if(rendered.querySelector(".document-table")) field.classList.add("has-document-table");
+        const textLength = valueText(value).trim().length;
+        const type = valueType(value);
+        if(rendered.querySelector(".document-table,.document-tables,.structured-list,.html-value-frame")) {
+          field.classList.add("is-wide");
+          if(rendered.querySelector(".document-table")) field.classList.add("has-document-table");
+        }
+        else if(["number", "boolean", "null"].includes(type) || textLength <= 24) field.classList.add("is-compact");
+        else if("datetime" === type || textLength <= 72) field.classList.add("is-medium");
+        else field.classList.add("is-wide");
         field.append(element("h2", "", fieldLabel(name)), rendered);
         fields.append(field);
       });
@@ -576,6 +583,18 @@
       const id = "item-" + ++itemSerial;
       const viewport = addViewport(id, itemId, makeItemDetail(record, group));
       viewport.classList.add("item-viewport");
+      viewport.style.setProperty("--project-color", projectColor(record.projectIndex));
+      const titlebar = viewport.querySelector(".window-titlebar");
+      const title = viewport.querySelector(".window-title");
+      const tools = viewport.querySelector(".window-tools");
+      const equivalence = viewport.querySelector(".single-item-equivalence");
+      title.classList.add("single-item-title");
+      title.replaceChildren(
+        element("span", "single-item-title-id", itemId),
+        element("span", "single-item-title-name", record.title)
+      );
+      titlebar.insertBefore(equivalence, tools);
+      viewport.querySelector(".single-item-header").remove();
       const offset = itemViewports.size % 8;
       viewport.style.top = 24 + offset * 26 + "px";
       viewport.style.right = 24 + offset * 22 + "px";
@@ -604,7 +623,7 @@
       const sharedNames = 1 === records.length ? [] : allFieldNames.filter(name => !differenceSet.has(name));
       const presentProjects = new Set(group.records.map(record => record.projectIndex));
       const absentCount = projectCatalog.length - presentProjects.size;
-      const header = element("div", "comparison-detail-header");
+      const footer = element("footer", "comparison-detail-footer");
       const heading = element("div", "comparison-detail-heading");
       const presence = element("div", "comparison-project-presence");
       const body = element("div", "comparison-detail-body");
@@ -628,7 +647,6 @@
       if(differenceNames.length) {
         const differences = element("div", "comparison-field-group is-different");
         const differenceItems = element("div", "comparison-field-items");
-        if(sharedNames.length) differences.append(element("h3", "comparison-field-group-title", "Differences (" + differenceNames.length + ")"));
         differenceNames.forEach(name => differenceItems.append(makeDifferenceField(records, name)));
         differences.append(differenceItems);
         body.append(differences);
@@ -643,10 +661,10 @@
       if(!differenceNames.length && !sharedNames.length) body.append(element("p", "match-message", absentCount
         ? "The present items have identical content. Project absence is the difference."
         : "No content differences between these corresponding items."));
-      header.append(heading, presence);
-      content.append(header, body);
+      footer.append(heading, presence);
+      content.append(body, footer);
 
-      const title = group.title + " comparison";
+      const title = group.title;
       const id = "comparison-" + ++comparisonSerial;
       const viewport = addViewport(id, title, content);
       viewport.classList.add("comparison-viewport");
