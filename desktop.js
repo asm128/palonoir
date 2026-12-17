@@ -9,6 +9,7 @@
   const relationships = Object.entries(item.relationships);
   const main = document.getElementById("site-main");
   const subtitle = document.getElementById("model-subtitle");
+  const themePicker = document.getElementById("theme-base-picker");
   const projectId = value => value.relationships?.project?.data?.id || value.id || "Unnamed project";
   const shortDate = value => String(value || "unknown").match(/^\d{4}-\d{2}-\d{2}/)?.[0] || String(value || "unknown");
   const bundledProjects = [
@@ -21,11 +22,13 @@
     : [];
   let projectCatalog = generatedProjects.length ? generatedProjects : bundledProjects;
   const entryDocument = entry => entry?.document || entry;
-  const projectColors = ["#78edac", "#4aa3ff", "#c58cff", "#ffd447", "#ff6961", "#29d4c7"];
+  const projectColors = ["var(--project-1)", "var(--project-2)", "var(--project-3)", "var(--project-4)", "var(--project-5)", "var(--project-6)"];
   const projectColor = index => projectColors[index % projectColors.length];
   let renderComparison;
 
   main.classList.add("sgui-workspace");
+  themePicker.value = getComputedStyle(document.documentElement).getPropertyValue("--theme-base").trim();
+  themePicker.addEventListener("input", () => document.documentElement.style.setProperty("--theme-base", themePicker.value));
   const updateSubtitle = () => {
     subtitle.textContent = projectCatalog.length + " projects · "
       + projectCatalog.reduce((total, project) => total + project.items.length, 0) + " work items";
@@ -222,7 +225,9 @@
     let matchStage = null;
     let renderedMatchSignature = "";
     let comparisonSerial = 0;
+    let itemSerial = 0;
     const comparisonViewports = new Map();
+    const itemViewports = new Map();
 
     fieldSearch.type = "search";
     fieldSearch.placeholder = "Search all work-item content";
@@ -492,6 +497,8 @@
         renderedValues.forEach(({ group, rendered }) => {
           const card = element("article", "difference-value" + (group.present ? "" : " is-missing"));
           const value = element("div", "difference-value-content");
+          const ownerColors = group.records.map(record => projectColor(record.projectIndex));
+          card.style.setProperty("--value-owner-stripe", 1 === ownerColors.length ? ownerColors[0] : "linear-gradient(to bottom," + ownerColors.join(",") + ")");
           if(group.present && textValues.length > 1)
             highlightDifference(rendered, commonPrefix, rendered.textContent.length - commonSuffix, projectColor(group.records[0].projectIndex));
           if(rendered.querySelector(".document-table")) {
@@ -508,6 +515,53 @@
       });
       details.append(summary, valueGrid);
       return details;
+    };
+
+    const makeItemDetail = record => {
+      const content = element("section", "single-item-detail");
+      const header = element("header", "single-item-header");
+      const fields = element("div", "single-item-fields");
+      header.style.setProperty("--project-color", projectColor(record.projectIndex));
+      header.append(
+        element("h1", "", record.title),
+        element("p", "", String(record.item.attributes.id || record.item.id || record.entry.file))
+      );
+      Object.entries(record.item.attributes).forEach(([name, value]) => {
+        if("id" === name || "title" === name) return;
+        const field = element("section", "single-item-field");
+        const rendered = renderedFieldValue(name, value);
+        if(rendered.querySelector(".document-table")) field.classList.add("has-document-table");
+        field.append(element("h2", "", fieldLabel(name)), rendered);
+        fields.append(field);
+      });
+      content.append(header, fields);
+      return content;
+    };
+
+    const openItem = record => {
+      const itemId = String(record.item.attributes.id || record.item.id || record.entry.file);
+      const key = record.projectIndex + "\n" + itemId;
+      const existingViewport = itemViewports.get(key);
+      if(existingViewport) {
+        existingViewport.classList.remove("is-closed", "is-minimized");
+        activateViewport(existingViewport);
+        return;
+      }
+      const id = "item-" + ++itemSerial;
+      const viewport = addViewport(id, itemId, makeItemDetail(record));
+      viewport.classList.add("item-viewport");
+      const offset = (itemSerial - 1) % 8;
+      viewport.style.top = 24 + offset * 26 + "px";
+      viewport.style.right = 24 + offset * 22 + "px";
+      itemViewports.set(key, viewport);
+      viewport.querySelector('[data-window-command="close"]').addEventListener("click", () => {
+        itemViewports.delete(key);
+        viewportButtons.querySelector('[data-taskbar-window="' + id + '"]')?.remove();
+        viewportNodes.delete(id);
+        viewport.remove();
+        updateViewportBar();
+      }, { once: true });
+      activateViewport(viewport);
     };
 
     const openComparisonGroup = group => {
@@ -595,6 +649,13 @@
         const id = record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent";
         const project = element("span", "match-group-project" + (record ? "" : " is-missing"), record ? id : projectEntry.name + " · " + id);
         project.style.setProperty("--project-color", projectColor(projectIndex));
+        if(record) {
+          project.title = "Open " + id;
+          project.addEventListener("click", event => {
+            event.stopPropagation();
+            openItem(record);
+          });
+        }
         projects.append(project);
       });
       metadata.append(projects);
