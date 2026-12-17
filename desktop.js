@@ -470,6 +470,7 @@
       if(name.startsWith("relationshipRole.")) details.classList.add("is-relationship");
       const summary = element("summary", "difference-field-summary");
       const values = distinctValues(records, name);
+      details.style.setProperty("--difference-value-count", values.length);
       summary.append(
         element("strong", "", fieldLabel(name)),
         element("span", "", values.length + " value" + (1 === values.length ? "" : "s"))
@@ -483,6 +484,9 @@
           group,
           rendered: group.present ? renderedFieldValue(name, group.value) : element("em", "", "Absent")
         }));
+        if(renderedValues.every(value => value.rendered.textContent.trim().length <= 24
+          && !value.rendered.querySelector("table,.document-tables,.structured-list,.html-value-frame")))
+          details.classList.add("is-compact-value");
         const textValues = renderedValues.filter(value => value.group.present).map(value => value.rendered.textContent);
         const shortestText = textValues.length ? Math.min(...textValues.map(value => value.length)) : 0;
         const firstDifference = textValues.length > 1
@@ -517,15 +521,37 @@
       return details;
     };
 
-    const makeItemDetail = record => {
+    const makeItemDetail = (record, group) => {
       const content = element("section", "single-item-detail");
       const header = element("header", "single-item-header");
+      const identity = element("div", "single-item-identity");
+      const equivalence = element("nav", "single-item-equivalence");
       const fields = element("div", "single-item-fields");
       header.style.setProperty("--project-color", projectColor(record.projectIndex));
-      header.append(
+      identity.append(
         element("h1", "", record.title),
         element("p", "", String(record.item.attributes.id || record.item.id || record.entry.file))
       );
+      projectCatalog.forEach((projectEntry, projectIndex) => {
+        if(projectIndex === record.projectIndex) return;
+        const peer = group.records.find(candidate => candidate.projectIndex === projectIndex);
+        if(!peer) {
+          const absent = element("span", "single-item-peer is-absent", "Absent in " + projectEntry.name);
+          absent.style.setProperty("--project-color", projectColor(projectIndex));
+          equivalence.append(absent);
+          return;
+        }
+        const pair = [record, peer].map(candidate => ({ ...candidate, fields: comparisonFields(candidate) }));
+        const count = differingFields(pair).length;
+        const peerId = String(peer.item.attributes.id || peer.item.id || peer.entry.file);
+        const shortcut = element("button", "single-item-peer " + (count ? "is-different" : "is-equal"), peerId + " · " + (count ? count + " field" + (1 === count ? "" : "s") + " differ" : "equal"));
+        shortcut.type = "button";
+        shortcut.title = count ? "Differs from " + peerId + " in " + count + " field" + (1 === count ? "" : "s") : "Equal to " + peerId;
+        shortcut.style.setProperty("--project-color", projectColor(projectIndex));
+        shortcut.addEventListener("click", () => openItem(peer, group));
+        equivalence.append(shortcut);
+      });
+      header.append(identity, equivalence);
       Object.entries(record.item.attributes).forEach(([name, value]) => {
         if("id" === name || "title" === name) return;
         const field = element("section", "single-item-field");
@@ -538,7 +564,7 @@
       return content;
     };
 
-    const openItem = record => {
+    const openItem = (record, group) => {
       const itemId = String(record.item.attributes.id || record.item.id || record.entry.file);
       const key = record.projectIndex + "\n" + itemId;
       const existingViewport = itemViewports.get(key);
@@ -548,9 +574,9 @@
         return;
       }
       const id = "item-" + ++itemSerial;
-      const viewport = addViewport(id, itemId, makeItemDetail(record));
+      const viewport = addViewport(id, itemId, makeItemDetail(record, group));
       viewport.classList.add("item-viewport");
-      const offset = (itemSerial - 1) % 8;
+      const offset = itemViewports.size % 8;
       viewport.style.top = 24 + offset * 26 + "px";
       viewport.style.right = 24 + offset * 22 + "px";
       itemViewports.set(key, viewport);
@@ -624,7 +650,7 @@
       const id = "comparison-" + ++comparisonSerial;
       const viewport = addViewport(id, title, content);
       viewport.classList.add("comparison-viewport");
-      const offset = (comparisonSerial - 1) % 8;
+      const offset = comparisonViewports.size % 8;
       viewport.style.top = 12 + offset * 26 + "px";
       viewport.style.right = 12 + offset * 22 + "px";
       comparisonViewports.set(group.key, viewport);
@@ -653,7 +679,7 @@
           project.title = "Open " + id;
           project.addEventListener("click", event => {
             event.stopPropagation();
-            openItem(record);
+            openItem(record, group);
           });
         }
         projects.append(project);
