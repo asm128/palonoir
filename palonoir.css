@@ -644,6 +644,8 @@
 }
 .difference-value-content {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   color: var(--text);
   font: 400 17px/1.5 Verdana,sans-serif;
   letter-spacing: .01em;
@@ -767,6 +769,8 @@
   padding: 0;
 }
 .comparison-field-group.is-shared .difference-value { display: flex; align-items: center; }
+.comparison-field-group.is-shared .difference-field.is-relationship .difference-value-content,
+.comparison-field-group.is-shared .difference-field.is-relationship .structured-list { width: 100%; }
 .comparison-field-group.is-shared .difference-field.has-document-table {
   display: block;
   grid-column: 1/-1;

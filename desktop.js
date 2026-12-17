@@ -519,10 +519,9 @@
           valueGrid.append(card);
         });
       };
-      details.addEventListener("toggle", () => {
-        if(details.open) renderValues();
-      });
       details.append(summary, valueGrid);
+      details.open = true;
+      renderValues();
       return details;
     };
 
@@ -656,6 +655,7 @@
         const sharedItems = element("div", "comparison-field-items");
         sharedNames.forEach(name => sharedItems.append(makeDifferenceField(records, name)));
         shared.append(element("summary", "comparison-field-group-title", "Shared (" + sharedNames.length + ")"), sharedItems);
+        shared.open = true;
         body.append(shared);
       }
       if(!differenceNames.length && !sharedNames.length) body.append(element("p", "match-message", absentCount
