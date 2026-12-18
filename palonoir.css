@@ -558,9 +558,8 @@
   font: 600 14px/1.35 Consolas,monospace;
   white-space: nowrap;
 }
-.match-group-project:not(.is-missing) { cursor: pointer; }
-.match-group-project:not(.is-missing):hover { text-decoration: underline; text-underline-offset: 2px; }
-.match-group-project.is-missing { color: var(--danger); font-style: italic; }
+.match-group-project { cursor: pointer; }
+.match-group-project:hover { text-decoration: underline; text-underline-offset: 2px; }
 .match-group-body { display: grid; gap: 3px; padding: 0 8px 8px 20px; }
 .match-group-topology {
   width: fit-content;

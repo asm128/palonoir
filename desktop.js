@@ -688,18 +688,17 @@
       const metadata = element("span", "match-group-meta");
       const projects = element("span", "match-group-projects");
       summary.type = "button";
-      projectCatalog.forEach((projectEntry, projectIndex) => {
+      projectCatalog.forEach((_, projectIndex) => {
         const record = group.records.find(candidate => candidate.projectIndex === projectIndex);
-        const id = record ? String(record.item.attributes.id || record.item.id || record.entry.file) : "Absent";
-        const project = element("span", "match-group-project" + (record ? "" : " is-missing"), record ? id : projectEntry.name + " · " + id);
+        if(!record) return;
+        const id = String(record.item.attributes.id || record.item.id || record.entry.file);
+        const project = element("span", "match-group-project", id);
         project.style.setProperty("--project-color", projectColor(projectIndex));
-        if(record) {
-          project.title = "Open " + id;
-          project.addEventListener("click", event => {
-            event.stopPropagation();
-            openItem(record, group);
-          });
-        }
+        project.title = "Open " + id;
+        project.addEventListener("click", event => {
+          event.stopPropagation();
+          openItem(record, group);
+        });
         projects.append(project);
       });
       metadata.append(projects);
