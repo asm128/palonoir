@@ -364,7 +364,7 @@ html:has(.profile-home),body.profile-home { width:100%; height:100%; overflow:hi
   color:var(--muted); font:16px/1 "Segoe UI Symbol",sans-serif; cursor:pointer;
 }
 .profile-home .window-control:hover,.profile-home .window-control:focus-visible { border-color:var(--accent); color:var(--accent); outline:none; }
-.profile-home .window-client { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; padding:12px; font-size:16px; line-height:1.5; }
+.profile-home .window-client { min-width:0; min-height:0; overflow:auto; overflow-anchor:none; overscroll-behavior:contain; padding:12px; font-size:16px; line-height:1.5; }
 .profile-home .window-client > section { padding:0; border:0; }
 .profile-home .window-client .card,.profile-home .window-client .repository { background:transparent; }
 .profile-home .window-client .hero { display:block; padding:0; border:0; }
