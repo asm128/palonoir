@@ -80,6 +80,8 @@
   height: fit-content;
   max-height: calc(100% - 48px);
 }
+.palonoir-desktop :is(.comparison-viewport,.item-viewport):not(.is-undocked) { direction: rtl; }
+.palonoir-desktop :is(.comparison-viewport,.item-viewport):not(.is-undocked) > * { direction: ltr; }
 .palonoir-desktop [data-window-id="json"] {
   top: 24px;
   left: 8%;

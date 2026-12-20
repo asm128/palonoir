@@ -1110,8 +1110,10 @@
   const setViewportMaximized = (viewport, maximized) => {
     viewport.classList.remove("is-minimized", "is-closed");
     viewport.classList.toggle("is-maximized", maximized);
-    if(!maximized)
+    if(!maximized) {
       ["left", "top", "right", "bottom", "width", "height"].forEach(property => viewport.style.removeProperty(property));
+      viewport.classList.remove("is-undocked");
+    }
     const button = viewport.querySelector('[data-window-command="maximize"]');
     button.textContent = maximized ? "❐" : "□";
     button.title = (maximized ? "Restore " : "Maximize ") + viewport.dataset.windowTitle;
@@ -1148,6 +1150,7 @@
       viewport.style.height = Math.round(viewportBounds.height) + "px";
       viewport.style.right = "auto";
       viewport.style.bottom = "auto";
+      viewport.classList.add("is-undocked");
       titlebar.setPointerCapture(event.pointerId);
       const move = moveEvent => {
         const minimumVisible = Math.min(140, viewportBounds.width);
